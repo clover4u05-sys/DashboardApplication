@@ -1,0 +1,3497 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MD Office Operations & Weekly Plan Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    body { font-family: 'Inter', sans-serif; background: #F8FAFC; color: #0F172A; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 4px; }
+    body.presentation-mode .hide-in-presentation { display: none !important; }
+    body.presentation-mode .presentation-banner { display: flex !important; }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: white !important; }
+      .shadow-sm, .shadow-md { box-shadow: none !important; border: 1px solid #E2E8F0 !important; }
+    }
+    .tab { padding: 12px 15px; white-space: nowrap; font-size: 13px; font-weight: 600; color: #94a3b8; border-bottom: 2px solid transparent; transition: all .15s; cursor: pointer; }
+    .tab:hover { color: #e2e8f0; }
+    .tab.active { color: white; border-color: #818cf8; }
+    .panel { background: white; border: 1px solid #e2e8f0; border-radius: 16px; padding: 20px; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04); }
+    .field { width: 100%; border: 1px solid #cbd5e1; border-radius: 8px; padding: 9px 10px; font-size: 13px; background: white; }
+    .field:focus { outline: 2px solid #a5b4fc; border-color: #818cf8; }
+    .btn { padding: 9px 13px; border-radius: 9px; font-size: 12px; font-weight: 600; transition: all .15s; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 5px; }
+    .primary { background: #4f46e5; color: white; }
+    .primary:hover { background: #4338ca; }
+    .secondary { background: #f1f5f9; color: #334155; }
+    .secondary:hover { background: #e2e8f0; }
+    .kpi { background: white; border: 1px solid #e2e8f0; border-radius: 16px; padding: 18px; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04); }
+    .muted { font-size: 11px; color: #64748b; }
+    .tag { font-size: 11px; padding: 3px 8px; border-radius: 99px; font-weight: 600; display: inline-flex; align-items: center; gap: 4px; }
+    .hidden { display: none !important; }
+    .section-badge { font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; padding: 3px 10px; border-radius: 99px; }
+    .entry-drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 65;
+      background: rgba(15, 23, 42, 0.55);
+      backdrop-filter: blur(2px);
+      display: flex;
+      justify-content: flex-end;
+      transition: opacity 0.2s ease;
+    }
+    .entry-drawer-backdrop.hidden { display: none; }
+    .entry-drawer-panel {
+      width: 100%;
+      max-width: 540px;
+      height: 100vh;
+      overflow-y: auto;
+      background: #ffffff;
+      box-shadow: -12px 0 36px rgba(15, 23, 42, 0.22);
+      border-left: 1px solid #e2e8f0;
+      padding: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.85rem;
+    }
+    .chip-btn {
+      font-size: 11px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: #334155;
+      font-weight: 600;
+      transition: all 0.12s ease;
+      cursor: pointer;
+    }
+    .chip-btn:hover {
+      border-color: #6366f1;
+      color: #4338ca;
+      background: #eef2ff;
+    }
+  </style>
+</head>
+<body class="antialiased">
+  <!-- MD Presentation Mode Banner -->
+  <div class="presentation-banner hidden bg-slate-900 text-white px-6 py-2.5 items-center justify-between text-sm sticky top-0 z-50 no-print">
+    <div class="flex items-center gap-2">
+      <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+      <b>MD Boardroom Presentation Mode — MD Office Weekly Plan & Operations</b>
+      <span class="text-slate-400 hidden sm:inline">| Executive View</span>
+    </div>
+    <button type="button" onclick="togglePresentationMode()" class="bg-white/10 hover:bg-white/20 px-3 py-1 rounded-md text-xs">Exit Presentation Mode</button>
+  </div>
+
+  <!-- Top Navigation & Global Date Range Filter -->
+  <header class="bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-40 no-print">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between py-4 gap-4">
+        <div class="flex items-center gap-3">
+          <div class="bg-indigo-600 p-2.5 rounded-xl"><i data-lucide="briefcase" class="w-6 h-6"></i></div>
+          <div>
+            <h1 class="text-lg sm:text-xl font-bold">MD Office Operations & Weekly Plan Dashboard</h1>
+            <p class="text-xs text-slate-400 mt-0.5">MD Office Weekly Plan (16.11.2026 – 12.12.2026) • Managing Director Review • <span id="period-label" class="text-indigo-300 font-medium">All Reporting Dates</span></p>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <select id="preset" onchange="applyPreset()" class="bg-slate-800 border border-slate-700 text-slate-200 text-xs rounded-lg px-2.5 py-2">
+            <option value="ALL">All Dates</option>
+            <option value="MONTH">This Month</option>
+            <option value="30">Last 30 Days</option>
+            <option value="CUSTOM">Custom Range</option>
+          </select>
+          <div class="flex items-center gap-1.5 bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs">
+            <span class="text-slate-400">From</span>
+            <input type="date" id="from" onchange="customDates()" class="bg-transparent text-white focus:outline-none" />
+            <span class="text-slate-500">–</span>
+            <span class="text-slate-400">To</span>
+            <input type="date" id="to" onchange="customDates()" class="bg-transparent text-white focus:outline-none" />
+          </div>
+          <button type="button" onclick="updateStorage()" class="hide-in-presentation bg-slate-800 border border-slate-700 text-xs px-3 py-2 rounded-lg" title="LocalStorage Size">
+            <i data-lucide="hard-drive" class="inline w-3.5 h-3.5 text-indigo-300"></i> <span id="storage">0.0 KB</span>
+          </button>
+          <button type="button" onclick="togglePresentationMode()" class="hide-in-presentation bg-indigo-600 hover:bg-indigo-500 text-xs px-3 py-2 rounded-lg font-medium">
+            <i data-lucide="presentation" class="inline w-4 h-4"></i> MD View
+          </button>
+          <button type="button" onclick="backupJSON()" class="hide-in-presentation bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs px-3 py-2 rounded-lg font-medium" title="Download JSON Backup">
+            <i data-lucide="download" class="inline w-3.5 h-3.5 text-emerald-400"></i> Backup
+          </button>
+          <label class="hide-in-presentation bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs px-3 py-2 rounded-lg font-medium cursor-pointer" title="Restore JSON Backup">
+            <i data-lucide="upload" class="inline w-3.5 h-3.5 text-sky-400"></i> Restore
+            <input type="file" accept=".json" onchange="restoreJSON(event)" class="hidden" />
+          </label>
+          <button type="button" onclick="loadSampleData()" class="hide-in-presentation bg-emerald-600 hover:bg-emerald-500 text-xs px-3 py-2 rounded-lg font-medium">
+            <i data-lucide="database" class="inline w-3.5 h-3.5"></i> Sample Data
+          </button>
+          <button type="button" onclick="openConfirmModal('resetAll')" class="hide-in-presentation bg-rose-600 hover:bg-rose-500 text-xs px-3 py-2 rounded-lg font-medium">
+            <i data-lucide="trash-2" class="inline w-3.5 h-3.5"></i> Reset Data
+          </button>
+          <button type="button" onclick="window.print()" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 px-3 py-2 rounded-lg" title="Print Report">
+            <i data-lucide="printer" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+      <nav class="flex gap-1 overflow-x-auto hide-in-presentation">
+        <button type="button" class="tab active" data-tab="executive" onclick="switchTab('executive')">1. Executive Summary</button>
+        <button type="button" class="tab" data-tab="objectives" onclick="switchTab('objectives')">2. Objectives & Goals</button>
+        <button type="button" class="tab" data-tab="entry" onclick="switchTab('entry')">3. Data Entry & Operations</button>
+        <button type="button" class="tab" data-tab="team" onclick="switchTab('team')">4. Team Profiles & Workload</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-8">
+    <!-- =====================================================================
+         TAB 1: EXECUTIVE SUMMARY
+         ===================================================================== -->
+    <section id="view-executive" class="space-y-8">
+      <!-- SECTION 1: CORE MD OFFICE PILLARS -->
+      <div class="space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2">
+          <div class="flex items-center gap-2.5">
+            <span class="section-badge bg-indigo-100 text-indigo-800">Section 1</span>
+            <h2 class="text-base sm:text-lg font-bold text-slate-800">MD Office Core Pillars — Government Relations, Banking, Recruitment & Meetings</h2>
+          </div>
+          <span class="muted">Click any card to inspect records or add new entries</span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <!-- Card 1: Government Relations -->
+          <div class="kpi cursor-pointer hover:border-rose-400 hover:shadow-md transition" role="button" tabindex="0" onclick="showGovDetailModal('ALL')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();showGovDetailModal('ALL')}">
+            <div class="flex items-center justify-between gap-2">
+              <p class="muted uppercase font-bold tracking-wide">Government Relations</p>
+              <span class="p-1.5 rounded-lg bg-rose-50 text-rose-600"><i data-lucide="landmark" class="w-4 h-4"></i></span>
+            </div>
+            <div class="mt-2" onclick="event.stopPropagation()">
+              <select id="k-gov-tier-filter" onchange="renderExecutive()" class="field !py-1.5 !px-2 text-xs font-semibold bg-slate-50">
+                <option value="ALL">All Task Tiers</option>
+                <option value="Core Task">Core Task</option>
+                <option value="Non Core Task">Non Core Task</option>
+                <option value="To Do Task">To Do Task</option>
+                <option value="Pending Task">Pending Task</option>
+              </select>
+            </div>
+            <div class="flex items-baseline gap-2 mt-2.5">
+              <b id="k-gov-total" class="text-3xl text-slate-900">0</b>
+              <span id="k-gov-pending-badge" class="tag bg-amber-50 text-amber-800">0 Pending</span>
+            </div>
+            <p class="muted mt-2">Core <b id="k-gov-core" class="text-slate-800">0</b> · Non-Core <b id="k-gov-noncore" class="text-slate-700">0</b> · To Do <b id="k-gov-todo" class="text-indigo-700">0</b></p>
+            <p class="muted mt-1">Pending <b id="k-gov-pending" class="text-rose-600">0</b> · In Progress <b id="k-gov-progress" class="text-emerald-700">0</b></p>
+            <div id="k-gov-breakdown" class="mt-2.5 pt-2 border-t border-slate-100 space-y-1 max-h-36 overflow-y-auto pr-1"></div>
+          </div>
+
+          <!-- Card 2: Banking Progress -->
+          <div class="kpi cursor-pointer hover:border-sky-400 hover:shadow-md transition" role="button" tabindex="0" onclick="showBankingDetailModal('ALL')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();showBankingDetailModal('ALL')}">
+            <div class="flex items-center justify-between gap-2">
+              <p class="muted uppercase font-bold tracking-wide">Banking Progress</p>
+              <span class="p-1.5 rounded-lg bg-sky-50 text-sky-600"><i data-lucide="building-2" class="w-4 h-4"></i></span>
+            </div>
+            <div class="mt-2" onclick="event.stopPropagation()">
+              <select id="k-bnk-cat-filter" onchange="renderExecutive()" class="field !py-1.5 !px-2 text-xs font-semibold bg-slate-50">
+                <option value="ALL">All Banking Categories</option>
+                <option value="Loan">Loan</option>
+                <option value="Home Loan">Home Loan</option>
+                <option value="Banking Documents">Banking Documents</option>
+              </select>
+            </div>
+            <div class="flex items-baseline gap-2 mt-2.5">
+              <b id="k-bnk-total" class="text-3xl text-slate-900">0</b>
+              <span id="k-bnk-banks-badge" class="tag bg-sky-50 text-sky-800">0 Banks</span>
+            </div>
+            <p class="muted mt-2">Loans <b id="k-bnk-loan" class="text-slate-800">0</b> · Home Loan <b id="k-bnk-home" class="text-indigo-700">0</b> · Docs <b id="k-bnk-docs" class="text-amber-700">0</b></p>
+            <div id="k-bnk-breakdown" class="mt-2.5 pt-2 border-t border-slate-100 space-y-1 max-h-36 overflow-y-auto pr-1"></div>
+          </div>
+
+          <!-- Card 3: Recruitment Report -->
+          <div class="kpi cursor-pointer hover:border-emerald-400 hover:shadow-md transition" role="button" tabindex="0" onclick="showRecruitmentDetailModal()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();showRecruitmentDetailModal()}">
+            <div class="flex items-center justify-between">
+              <p class="muted uppercase font-bold tracking-wide">Recruitment Report</p>
+              <span class="p-1.5 rounded-lg bg-emerald-50 text-emerald-600"><i data-lucide="user-plus" class="w-4 h-4"></i></span>
+            </div>
+            <div class="flex items-baseline gap-2 mt-2">
+              <b id="k-rec-openings" class="text-3xl text-slate-900">0</b>
+              <span id="k-rec-cv-badge" class="tag bg-emerald-50 text-emerald-700">0 CVs</span>
+            </div>
+            <p class="muted mt-3">1st Int <b id="k-rec-int1" class="text-slate-800">0</b> · 2nd Int <b id="k-rec-int2" class="text-indigo-700">0</b></p>
+            <p class="muted mt-1">Shortlisted <b id="k-rec-offer" class="text-emerald-700">0</b> · Hired <b id="k-rec-join" class="text-emerald-700">0</b> · Roles <b id="k-rec-roles" class="text-slate-800">0</b></p>
+            <div id="k-rec-breakdown" class="mt-2.5 pt-2 border-t border-slate-100 space-y-1"></div>
+          </div>
+
+          <!-- Card 4: Meetings & Tasks -->
+          <div class="kpi cursor-pointer hover:border-indigo-400 hover:shadow-md transition" role="button" tabindex="0" onclick="showKpiDetail('tasks_all')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();showKpiDetail('tasks_all')}">
+            <div class="flex items-center justify-between">
+              <p class="muted uppercase font-bold tracking-wide">Meetings & Tasks</p>
+              <span class="p-1.5 rounded-lg bg-indigo-50 text-indigo-600"><i data-lucide="check-square" class="w-4 h-4"></i></span>
+            </div>
+            <div class="flex items-baseline gap-2 mt-2">
+              <b id="k-task-pct" class="text-3xl text-slate-900">0%</b>
+              <span id="k-task-badge" class="tag bg-indigo-50 text-indigo-700">0 / 0 Done</span>
+            </div>
+            <p class="muted mt-3">Meetings <b id="k-mtg-actual" class="text-slate-800">0</b>/<b id="k-mtg-target" class="text-slate-600">0</b> · Training <b id="k-trn-actual" class="text-violet-700">0</b>/<b id="k-trn-target" class="text-slate-600">0</b></p>
+            <div class="h-2 bg-slate-100 rounded-full mt-2 overflow-hidden">
+              <div id="bar-tasks" class="h-full bg-indigo-600 transition-all duration-300" style="width:0%"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Weekly Execution & Target Achievement Summary Banner -->
+        <div class="panel border-l-4 border-l-indigo-600 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="tag bg-indigo-50 text-indigo-700 border border-indigo-200">Meeting, Training & Recruitment Rate</span>
+                <h3 class="text-sm font-bold text-slate-900">Weekly Execution & Target Achievement</h3>
+              </div>
+              <p class="muted mt-0.5">Actual vs. Target frequency · Meeting & Training completion · Recruitment CV & Interview flow</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="tag bg-emerald-50 text-emerald-800 border border-emerald-200">
+                Meeting + Training Rate: <b id="k-mtg-trn-rate">0%</b>
+              </span>
+              <span class="tag bg-sky-50 text-sky-800 border border-sky-200">
+                Total CVs Screened: <b id="k-cv-combined">0</b>
+              </span>
+              <span class="tag bg-amber-50 text-amber-800 border border-amber-200">
+                Shortlisted / Hired: <b id="k-offer-join-combined">0 / 0</b>
+              </span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <!-- Meeting & Training Achievement -->
+            <div onclick="showMeetingsDetailModal()" class="rounded-xl border border-indigo-100 bg-indigo-50/40 hover:bg-indigo-50/80 transition p-3.5 cursor-pointer">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-bold text-indigo-900 uppercase tracking-wide">Meetings & Training Frequency</span>
+                <span id="k-mtg-freq-badge" class="tag bg-indigo-600 text-white font-extrabold">0% Target</span>
+              </div>
+              <div class="flex items-baseline gap-2 mt-2">
+                <b id="k-mtg-freq-summary" class="text-2xl text-slate-900">0 / 0</b>
+                <span class="muted">actual vs. target sessions</span>
+              </div>
+              <p class="muted mt-1.5">
+                Reports: <b id="k-rep-actual" class="text-slate-800">0/0</b> · Meeting Late: <b id="k-mtg-late-cnt" class="text-rose-700">0</b> · Dept Dev Done: <b id="k-dd-done-cnt" class="text-emerald-700">0/0</b>
+              </p>
+              <div class="h-1.5 bg-indigo-100 rounded-full mt-2 overflow-hidden">
+                <div id="bar-mtg-freq" class="h-full bg-indigo-600 transition-all duration-300" style="width:0%"></div>
+              </div>
+            </div>
+
+            <!-- Recruitment Pipeline Achievement -->
+            <div onclick="showRecruitmentDetailModal()" class="rounded-xl border border-emerald-100 bg-emerald-50/40 hover:bg-emerald-50/80 transition p-3.5 cursor-pointer">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-bold text-emerald-900 uppercase tracking-wide">Recruitment CV & Interview Pipeline</span>
+                <span id="k-rec-cv-rate-badge" class="tag bg-emerald-600 text-white font-extrabold">0% of Target</span>
+              </div>
+              <div class="flex items-baseline gap-2 mt-2">
+                <b id="k-rec-pipeline-summary" class="text-2xl text-slate-900">0 CVs</b>
+                <span class="muted">screened (Shortlisted: <span id="k-cv-w1">0</span> · 1st Pass: <span id="k-cv-w2">0</span>)</span>
+              </div>
+              <p class="muted mt-1.5">
+                1st Interview: <b id="k-int1-total" class="text-slate-800">0</b> · 2nd Interview: <b id="k-int2-total" class="text-slate-800">0</b> · Shortlisted/Hired: <b id="k-oj-total" class="text-emerald-700">0 / 0</b>
+              </p>
+              <div class="h-1.5 bg-emerald-100 rounded-full mt-2 overflow-hidden">
+                <div id="bar-rec-cv" class="h-full bg-emerald-600 transition-all duration-300" style="width:0%"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SECTION 2: ATTENDANCE & DISCIPLINE -->
+      <div class="space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2">
+          <div class="flex items-center gap-2.5">
+            <span class="section-badge bg-amber-100 text-amber-800">Section 2</span>
+            <h2 class="text-base sm:text-lg font-bold text-slate-800">Attendance & Meeting Discipline (Leave, Late, Unpaid Leave & Absent)</h2>
+          </div>
+          <span class="muted">1 Staff = 1 Count per category (Unique Staff ÷ Team Size)</span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="kpi cursor-pointer hover:border-amber-400 hover:shadow-md transition" onclick="showKpiDetail('attendance_leave')">
+            <div class="flex items-center justify-between">
+              <span class="muted uppercase font-bold">Leave</span>
+              <span id="k-leave-dept-pct" class="tag bg-amber-50 text-amber-700">0% Staff</span>
+            </div>
+            <div class="flex items-baseline gap-2 mt-2">
+              <b id="k-leave-pct" class="text-3xl text-slate-900">0%</b>
+              <span class="text-xs font-semibold text-amber-700">Leave</span>
+              <span class="muted">(<b id="k-leave-count">0</b> staff)</span>
+            </div>
+            <p class="muted mt-2">Staff affected: <b id="k-leave-staff-ratio" class="text-slate-700">0 / 0 staff</b></p>
+          </div>
+
+          <div class="kpi cursor-pointer hover:border-indigo-400 hover:shadow-md transition" onclick="showKpiDetail('attendance_late')">
+            <div class="flex items-center justify-between">
+              <span class="muted uppercase font-bold">Late Arrivals</span>
+              <span id="k-late-dept-pct" class="tag bg-indigo-50 text-indigo-700">0% Staff</span>
+            </div>
+            <div class="flex items-baseline gap-2 mt-2">
+              <b id="k-late-pct" class="text-3xl text-slate-900">0%</b>
+              <span class="text-xs font-semibold text-indigo-700">Late</span>
+              <span class="muted">(<b id="k-late-count">0</b> staff)</span>
+            </div>
+            <p class="muted mt-2">Staff affected: <b id="k-late-staff-ratio" class="text-slate-700">0 / 0 staff</b></p>
+          </div>
+
+          <div class="kpi cursor-pointer hover:border-orange-400 hover:shadow-md transition" onclick="showKpiDetail('attendance_unpaid')">
+            <div class="flex items-center justify-between">
+              <span class="muted uppercase font-bold">Unpaid Leave</span>
+              <span id="k-unpaid-dept-pct" class="tag bg-orange-50 text-orange-700">0% Staff</span>
+            </div>
+            <div class="flex items-baseline gap-2 mt-2">
+              <b id="k-unpaid-pct" class="text-3xl text-slate-900">0%</b>
+              <span class="text-xs font-semibold text-orange-700">Unpaid</span>
+              <span class="muted">(<b id="k-unpaid-count">0</b> staff)</span>
+            </div>
+            <p class="muted mt-2">Staff affected: <b id="k-unpaid-staff-ratio" class="text-slate-700">0 / 0 staff</b></p>
+          </div>
+
+          <div class="kpi cursor-pointer hover:border-rose-400 hover:shadow-md transition" onclick="showKpiDetail('attendance_absent')">
+            <div class="flex items-center justify-between">
+              <span class="muted uppercase font-bold">Absent</span>
+              <span id="k-absent-dept-pct" class="tag bg-rose-50 text-rose-700">0% Staff</span>
+            </div>
+            <div class="flex items-baseline gap-2 mt-2">
+              <b id="k-absent-pct" class="text-3xl text-slate-900">0%</b>
+              <span class="text-xs font-semibold text-rose-700">Absent</span>
+              <span class="muted">(<b id="k-absent-count">0</b> staff)</span>
+            </div>
+            <p class="muted mt-2">Staff affected: <b id="k-absent-staff-ratio" class="text-slate-700">0 / 0 staff</b></p>
+          </div>
+        </div>
+      </div>
+
+      <!-- SECTION 3: DEPARTMENT DEVELOPMENT & INNOVATIVE / CREATIVE INITIATIVES -->
+      <div id="exec-section-3" onclick="showInnovativeDetailModal()" class="space-y-4 cursor-pointer rounded-2xl transition hover:ring-2 hover:ring-sky-200/80 p-1 -m-1" title="Click anywhere on Section 3 to view Department Development & Innovative/Creative details">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2">
+          <div class="flex items-center gap-2.5">
+            <span class="section-badge bg-sky-100 text-sky-800">Section 3</span>
+            <h2 class="text-base sm:text-lg font-bold text-slate-800">Department Development & Innovative / Creative Initiatives</h2>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="event.stopPropagation();switchTab('entry');showEntry('innovative')" class="btn primary text-xs">+ Add Initiative</button>
+            <button type="button" onclick="event.stopPropagation();switchTab('entry');showEntry('deptdev')" class="btn secondary text-xs">+ Add Dept Dev</button>
+            <button type="button" onclick="event.stopPropagation();showInnovativeDetailModal()" class="btn secondary text-xs">View Full Log</button>
+          </div>
+        </div>
+
+        <div class="panel py-3 px-4 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="tag bg-sky-50 text-sky-800 border border-sky-200">MD Office Initiatives</span>
+            <span class="text-sm font-extrabold text-slate-900"><span id="exec-dd-count">0</span> Dept Dev items</span>
+            <span class="muted">· <b id="exec-inn-count" class="text-slate-700">0</b> Innovative/Creative items</span>
+          </div>
+          <p id="exec-initiative-summary" class="text-xs text-slate-600">No development or innovative initiatives logged yet.</p>
+        </div>
+
+        <div id="exec-initiative-cards" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      </div>
+
+      <!-- SECTION 4: ANALYTICS CHARTS -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="panel lg:col-span-5">
+          <h3 class="font-bold text-slate-800">Government Relations Task Breakdown</h3>
+          <p class="muted mt-1">Core, Non-Core, To Do & Pending items</p>
+          <div class="h-60 mt-4"><canvas id="statusChart"></canvas></div>
+        </div>
+        <div class="panel lg:col-span-7">
+          <h3 class="font-bold text-slate-800">Recruitment Pipeline (Actual Volume)</h3>
+          <p class="muted mt-1">CVs Screened, Shortlisted, 1st Pass, 2nd Interview & Hired</p>
+          <div class="h-60 mt-4"><canvas id="inspectionChart"></canvas></div>
+        </div>
+      </div>
+
+      <!-- SECTION 4: RECRUITMENT PIPELINE & HIRING PROGRESS SUMMARY (HRD SECTION 4 EXACT FORMAT) -->
+      <div id="exec-section-4" class="space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2">
+          <div class="flex items-center gap-2.5">
+            <span class="section-badge bg-emerald-100 text-emerald-800">Section 4</span>
+            <h2 class="text-base sm:text-lg font-bold text-slate-800">Recruitment Pipeline & Hiring Progress Summary</h2>
+          </div>
+          <span class="muted">Synced with Recruitment Need, Tracker & Hired Staff records</span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+          <div class="kpi cursor-pointer hover:border-indigo-400 hover:shadow-md transition" onclick="showRecruitmentDetailModal()">
+            <p class="muted uppercase font-bold tracking-wide">CVs Screened</p>
+            <div class="flex items-baseline gap-2 mt-2">
+              <b id="k-s4-cv" class="text-3xl text-slate-900">0</b>
+              <span class="tag bg-indigo-50 text-indigo-700">Total CVs</span>
+            </div>
+            <p class="muted mt-2">Shortlisted: <b id="k-s4-short" class="text-sky-700">0</b></p>
+          </div>
+
+          <div class="kpi cursor-pointer hover:border-violet-400 hover:shadow-md transition" onclick="showRecruitmentDetailModal()">
+            <p class="muted uppercase font-bold tracking-wide">1st Interview</p>
+            <div class="flex items-baseline gap-2 mt-2">
+              <b id="k-s4-int1-done" class="text-3xl text-slate-900">0</b>
+              <span class="tag bg-violet-50 text-violet-700">Done</span>
+            </div>
+            <p class="muted mt-2">1st Pass: <b id="k-s4-int1-pass" class="text-violet-700">0</b></p>
+          </div>
+
+          <div class="kpi cursor-pointer hover:border-amber-400 hover:shadow-md transition" onclick="showRecruitmentDetailModal()">
+            <p class="muted uppercase font-bold tracking-wide">2nd Interview</p>
+            <div class="flex items-baseline gap-2 mt-2">
+              <b id="k-s4-int2-att" class="text-3xl text-slate-900">0</b>
+              <span class="tag bg-amber-50 text-amber-800">Attended</span>
+            </div>
+            <p class="muted mt-2">2nd No-Show: <b id="k-s4-int2-noshow" class="text-rose-600">0</b></p>
+          </div>
+
+          <div class="kpi cursor-pointer hover:border-emerald-400 hover:shadow-md transition" onclick="showRecruitmentDetailModal()">
+            <p class="muted uppercase font-bold tracking-wide">Hired vs Required</p>
+            <div class="flex items-baseline gap-2 mt-2">
+              <b id="k-s4-hired" class="text-3xl text-emerald-700">0</b>
+              <span class="muted text-base font-bold">/ <span id="k-s4-required">0</span></span>
+            </div>
+            <p class="muted mt-2">Fulfillment: <b id="k-s4-fill-pct" class="text-slate-800">0%</b></p>
+          </div>
+
+          <div class="kpi cursor-pointer hover:border-teal-400 hover:shadow-md transition" onclick="showRecruitmentDetailModal()">
+            <p class="muted uppercase font-bold tracking-wide">Onboarding & Target</p>
+            <div class="flex items-baseline gap-2 mt-2">
+              <b id="k-s4-onboarded" class="text-3xl text-teal-700">0</b>
+              <span class="tag bg-teal-50 text-teal-800">Onboarded</span>
+            </div>
+            <p class="muted mt-2">Target Diff: <b id="k-s4-target-diff" class="text-slate-800">—</b></p>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <h3 class="font-bold text-sm text-slate-900">Department Hiring & Target Difference Breakdown</h3>
+              <p class="muted mt-0.5">Required vs. Hired vs. Onboarded staff and onboarding date variance against target date</p>
+            </div>
+            <button type="button" onclick="switchTab('entry');showEntry('recruitment')" class="btn secondary text-xs">Open Recruitment Tracker</button>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs text-left">
+              <thead class="bg-slate-50 text-slate-700">
+                <tr>
+                  <th class="p-2.5">Department & Role</th>
+                  <th class="p-2.5 text-center">Required</th>
+                  <th class="p-2.5 text-center">Hired</th>
+                  <th class="p-2.5 text-center">Onboarded</th>
+                  <th class="p-2.5">Target Date</th>
+                  <th class="p-2.5">Target Difference</th>
+                </tr>
+              </thead>
+              <tbody id="exec-rec-summary-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         TAB 2: OBJECTIVES & GOALS
+         ===================================================================== -->
+    <section id="view-objectives" class="hidden space-y-5">
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="kpi"><p class="muted uppercase font-bold">Total Objectives</p><b id="obj-total" class="text-2xl mt-2 block">0</b></div>
+        <div class="kpi"><p class="muted uppercase font-bold">Objectives Completed</p><b id="obj-done" class="text-2xl mt-2 block text-emerald-600">0</b></div>
+        <div class="kpi"><p class="muted uppercase font-bold">Objectives In Progress</p><b id="obj-active" class="text-2xl mt-2 block text-amber-600">0</b></div>
+      </div>
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <form id="obj-form" onsubmit="saveObjective(event)" class="panel lg:col-span-4 space-y-3">
+          <h3 class="font-bold" id="obj-heading">Create Objective</h3>
+          <input type="hidden" id="obj-id" />
+          <label class="muted">Objective ID *</label>
+          <div class="flex gap-2">
+            <input id="obj-code" class="field" required readonly />
+            <button type="button" onclick="regenerateObjectiveId()" class="btn secondary shrink-0" title="Auto-generate next Objective ID">New ID</button>
+          </div>
+          <label class="muted">Objective Title *</label>
+          <input id="obj-title" class="field" required placeholder="e.g. Complete Phase 2 Permit & Legal Compliance" />
+          <div class="grid grid-cols-2 gap-2">
+            <div><label class="muted">Start Date *</label><input id="obj-start" type="date" class="field" required /></div>
+            <div><label class="muted">Target Date *</label><input id="obj-end" type="date" class="field" required /></div>
+          </div>
+          <label class="muted">Priority</label>
+          <select id="obj-priority" class="field"><option>High</option><option selected>Medium</option><option>Low</option></select>
+          <button type="submit" class="btn primary w-full">Save Objective</button>
+          <button type="button" onclick="resetObjective()" class="btn secondary w-full">Clear</button>
+        </form>
+        <div class="panel lg:col-span-8">
+          <h3 class="font-bold mb-3">Objectives & Linked Tasks</h3>
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs text-left">
+              <thead class="bg-slate-50"><tr><th class="p-3">Objective</th><th class="p-3">Linked Task</th><th class="p-3">Progress</th><th class="p-3">Status</th><th class="p-3">Actions</th></tr></thead>
+              <tbody id="obj-table"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         TAB 3: DATA ENTRY & OPERATIONS
+         ===================================================================== -->
+    <section id="view-entry" class="hidden space-y-5">
+      <div class="panel flex flex-wrap justify-between items-center gap-3">
+        <div>
+          <h2 class="font-bold text-lg">MD Office Operations Data Entry Center</h2>
+          <p class="muted mt-1">Manage Government Relations, Banking, Recruitment Tracker, Meetings, Dept Dev, Innovative, Attendance & Tasks.</p>
+        </div>
+        <div class="flex gap-2">
+          <button type="button" onclick="exportCSV()" class="btn secondary">Export CSV</button>
+          <button type="button" onclick="backupJSON()" class="btn secondary">Backup JSON</button>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap gap-2 bg-slate-200/70 p-1.5 rounded-xl w-fit" id="entry-tabs">
+        <button type="button" class="entrytab btn primary" data-entry="gov" onclick="showEntry('gov')">Government Relations</button>
+        <button type="button" class="entrytab btn secondary" data-entry="banking" onclick="showEntry('banking')">Banking</button>
+        <button type="button" class="entrytab btn secondary" data-entry="recruitment" onclick="showEntry('recruitment')">Recruitment Tracker</button>
+        <button type="button" class="entrytab btn secondary" data-entry="meetings" onclick="showEntry('meetings')">Meetings & Minutes</button>
+        <button type="button" class="entrytab btn secondary" data-entry="deptdev" onclick="showEntry('deptdev')">Dept Development</button>
+        <button type="button" class="entrytab btn secondary" data-entry="innovative" onclick="showEntry('innovative')">Innovative & Creative</button>
+        <button type="button" class="entrytab btn secondary" data-entry="attendance" onclick="showEntry('attendance')">Attendance (Leave / Late)</button>
+        <button type="button" class="entrytab btn secondary" data-entry="tasks" onclick="showEntry('tasks')">Tasks & Projects</button>
+      </div>
+
+      <!-- ENTRY 1: GOVERNMENT RELATIONS -->
+      <div id="entry-gov" class="entrypanel grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <form id="gov-form" onsubmit="saveGovItem(event)" class="panel lg:col-span-4 space-y-3">
+          <h3 class="font-bold" id="gov-heading">Log Government Relations Task</h3>
+          <input type="hidden" id="gov-id" />
+          <div class="grid grid-cols-2 gap-2">
+            <div><label class="muted">Task Tier *</label>
+              <select id="gov-tier" class="field" required>
+                <option value="Core Task">Core Task</option>
+                <option value="Non Core Task">Non Core Task</option>
+                <option value="To Do Task">To Do Task</option>
+                <option value="Pending Task">Pending Task</option>
+              </select>
+            </div>
+            <div><label class="muted">Date *</label><input id="gov-date" type="date" class="field" required /></div>
+          </div>
+          <label class="muted">Task / Project Name *</label>
+          <input id="gov-title" class="field" required placeholder="e.g. Transformer Installation / Permit Application" />
+          <label class="muted">Action Required *</label>
+          <input id="gov-action" class="field" required placeholder="e.g. Submit required documents & follow up" />
+          <label class="muted">Progress / Remark</label>
+          <input id="gov-progress" class="field" placeholder="e.g. Payment completed / Awaiting site inspection" />
+          <div class="grid grid-cols-2 gap-2">
+            <div><label class="muted">Status</label>
+              <select id="gov-status" class="field">
+                <option value="Open">Open</option>
+                <option value="In Progress">In Progress</option>
+                <option value="Pending">Pending</option>
+                <option value="Completed">Completed</option>
+              </select>
+            </div>
+            <div><label class="muted">BHAG Contribution</label><input id="gov-bhag" class="field" placeholder="Project Readiness & Legal Compliance" /></div>
+          </div>
+          <button type="submit" class="btn primary w-full">Save Gov Task</button>
+          <button type="button" onclick="resetGovForm()" class="btn secondary w-full">Clear</button>
+        </form>
+
+        <div class="panel lg:col-span-8 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="font-bold">Government Relations Register (<span id="gov-count">0</span>)</h3>
+            <input id="gov-search" oninput="renderGovItems()" class="field !w-56 text-xs" placeholder="Search task, tier, BHAG..." />
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs text-left">
+              <thead class="bg-slate-50">
+                <tr>
+                  <th class="p-2.5">Tier & Task</th>
+                  <th class="p-2.5">Action & Progress</th>
+                  <th class="p-2.5">BHAG Contribution</th>
+                  <th class="p-2.5">Status</th>
+                  <th class="p-2.5">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="gov-table"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ENTRY 2: BANKING -->
+      <div id="entry-banking" class="entrypanel hidden grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <form id="banking-form" onsubmit="saveBankingItem(event)" class="panel lg:col-span-4 space-y-3">
+          <h3 class="font-bold" id="bnk-heading">Log Banking Item</h3>
+          <input type="hidden" id="bnk-id" />
+          <div class="grid grid-cols-2 gap-2">
+            <div><label class="muted">Category *</label>
+              <select id="bnk-cat" class="field" required>
+                <option value="Loan">Loan</option>
+                <option value="Home Loan">Home Loan</option>
+                <option value="Banking Documents">Banking Documents</option>
+              </select>
+            </div>
+            <div>
+              <div class="flex items-center justify-between gap-1">
+                <label class="muted">Bank *</label>
+                <button type="button" onclick="toggleBankingQuickRegister()" class="text-[11px] font-semibold text-indigo-600 hover:underline">+ Quick Register</button>
+              </div>
+              <select id="bnk-bank" class="field mt-1" required>
+                <option value="">Select bank...</option>
+              </select>
+            </div>
+          </div>
+          <div id="bnk-quick-register-box" class="hidden rounded-xl border border-indigo-200 bg-indigo-50/60 p-3 space-y-2">
+            <label class="block text-[11px] font-bold uppercase tracking-wide text-indigo-900">Quick Register New Bank *</label>
+            <div class="flex gap-1.5">
+              <input id="bnk-new-bank-name" class="field !py-1.5 text-xs" placeholder="e.g. CB Bank, Yoma Bank" />
+              <button type="button" onclick="quickRegisterBank()" class="btn primary !py-1.5 !px-3 text-xs shrink-0">Add</button>
+              <button type="button" onclick="toggleBankingQuickRegister(false)" class="btn secondary !py-1.5 !px-2.5 text-xs shrink-0">✕</button>
+            </div>
+          </div>
+          <label class="muted">Loan / Home Loan / Document Item *</label>
+          <input id="bnk-item" class="field" required placeholder="e.g. Corporate Term Loan / KYC Update" />
+          <label class="muted">Progress / Remark</label>
+          <input id="bnk-progress" class="field" placeholder="e.g. Submitted documents to relationship manager" />
+          <div class="grid grid-cols-2 gap-2">
+            <div><label class="muted">Date *</label><input id="bnk-date" type="date" class="field" required /></div>
+            <div><label class="muted">Status</label>
+              <select id="bnk-status" class="field">
+                <option value="Open">Open</option>
+                <option value="In Progress">In Progress</option>
+                <option value="Pending">Pending</option>
+                <option value="Completed">Completed</option>
+              </select>
+            </div>
+          </div>
+          <label class="muted">BHAG Contribution</label>
+          <input id="bnk-bhag" class="field" placeholder="Financial Liquidity & Customer Home Loan Support" />
+          <button type="submit" class="btn primary w-full">Save Banking Item</button>
+          <button type="button" onclick="resetBankingForm()" class="btn secondary w-full">Clear</button>
+        </form>
+
+        <div class="panel lg:col-span-8 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="font-bold">Banking Operations Register (<span id="bnk-count">0</span>)</h3>
+            <input id="bnk-search" oninput="renderBankingItems()" class="field !w-56 text-xs" placeholder="Search bank, category, item..." />
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs text-left">
+              <thead class="bg-slate-50">
+                <tr>
+                  <th class="p-2.5">Category & Bank</th>
+                  <th class="p-2.5">Item & Progress</th>
+                  <th class="p-2.5">BHAG Contribution</th>
+                  <th class="p-2.5">Status</th>
+                  <th class="p-2.5">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="bnk-table"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ENTRY 3: RECRUITMENT TRACKER (WITH 1-CLICK STAGE ACTION BUTTONS) -->
+      <div id="entry-recruitment" class="entrypanel hidden space-y-5">
+        <div class="panel">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 class="font-bold text-base text-slate-900">Recruitment Tracker</h3>
+              <p class="muted mt-0.5">Select an entry form or use 1-click stage buttons directly on tracker rows.</p>
+            </div>
+            <span class="tag bg-blue-50 text-blue-700">3 Entry Options</span>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mt-4">
+            <button type="button" class="btn secondary text-left p-4 h-auto justify-start flex-col items-start" onclick="showRecruitmentEntry('need')">
+              <span class="block font-bold text-slate-900">Recruitment Need Staff Entry</span>
+              <span class="muted block mt-1">Record department, position and required staff</span>
+            </button>
+            <button type="button" class="btn secondary text-left p-4 h-auto justify-start flex-col items-start" onclick="showRecruitmentEntry('tracker')">
+              <span class="block font-bold text-slate-900">Recruitment Tracker Entry</span>
+              <span class="muted block mt-1">CV screened, shortlisted, 1st &amp; 2nd interview counts</span>
+            </button>
+            <button type="button" class="btn secondary text-left p-4 h-auto justify-start flex-col items-start" onclick="showRecruitmentEntry('hired')">
+              <span class="block font-bold text-slate-900">Recruitment Hired Staff Entry</span>
+              <span class="muted block mt-1">Record department, position and hired staff</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Recruitment Need Drawer -->
+        <div id="recruitment-entry-need" class="entry-drawer-backdrop hidden" onclick="if(event.target===this)hideRecruitmentEntry()">
+          <form id="rec-need-form" onsubmit="saveRecruitmentNeed(event)" class="entry-drawer-panel space-y-3.5">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+              <div><h3 class="font-bold text-base text-slate-900">Recruitment Need Staff Entry</h3><p class="muted mt-0.5">Record approved recruitment requirements.</p></div>
+              <button type="button" onclick="hideRecruitmentEntry()" class="btn secondary py-1 px-2.5">✕ Close</button>
+            </div>
+            <input type="hidden" id="rec-need-id" />
+            <label class="muted font-bold">Department *</label>
+            <select id="rec-need-dept" class="field" required></select>
+            <label class="muted font-bold">Job Position / Role *</label>
+            <input id="rec-need-role" class="field" required placeholder="e.g. HR Executive" />
+            <label class="muted font-bold">Required Staff *</label>
+            <input id="rec-need-required" type="number" min="1" class="field" required value="1" />
+            <div class="grid grid-cols-2 gap-3">
+              <div><label class="muted font-bold">Start Date *</label><input id="rec-need-from" type="date" class="field" required /></div>
+              <div><label class="muted font-bold">Target Date *</label><input id="rec-need-to" type="date" class="field" required /></div>
+            </div>
+            <button type="submit" class="btn primary w-full">Save Recruitment Need</button>
+            <button type="button" onclick="hideRecruitmentEntry()" class="btn secondary w-full">Hide Entry</button>
+          </form>
+        </div>
+
+        <!-- Recruitment Tracker Drawer -->
+        <div id="recruitment-entry-tracker" class="entry-drawer-backdrop hidden" onclick="if(event.target===this)hideRecruitmentEntry()">
+          <form id="rec-form" onsubmit="saveRecruitmentTrackerRecord(event)" class="entry-drawer-panel space-y-3.5">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+              <div><h3 id="rec-form-title" class="font-bold text-base text-slate-900">Recruitment Tracker Entry</h3><p class="muted mt-0.5">Supports next-day interviews &amp; 1st Pass vs 2nd Attend / No-Show with 1-click buttons.</p></div>
+              <button type="button" onclick="hideRecruitmentEntry()" class="btn secondary py-1 px-2.5">✕ Close</button>
+            </div>
+            <input type="hidden" id="rec-id" value="" />
+            <div class="grid grid-cols-2 gap-3">
+              <div><label class="muted font-bold block mb-1">Activity Date *</label><input type="date" id="rec-date-from" required class="field" /></div>
+              <div><label class="muted font-bold block mb-1">Interview / Follow-up Date *</label><input type="date" id="rec-date-to" required class="field" /></div>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="muted font-bold block mb-1">CVs Screened</label>
+                <input type="number" id="rec-applicants" min="0" value="0" class="field" />
+                <button type="button" onclick="stepFormCount('rec-applicants', 1)" class="chip-btn mt-1">+1 CV Screened</button>
+              </div>
+              <div>
+                <label class="muted font-bold block mb-1">Shortlisted (Next-Day OK)</label>
+                <input type="number" id="rec-shortlisted" min="0" value="0" class="field" />
+                <button type="button" onclick="stepFormCount('rec-shortlisted', 1)" class="chip-btn mt-1">+1 Shortlisted</button>
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="muted font-bold block mb-1">1st Interview Done</label>
+                <input type="number" id="rec-1st-done" min="0" value="0" class="field" />
+                <button type="button" onclick="stepFormCount('rec-1st-done', 1)" class="chip-btn mt-1">+1 1st Done</button>
+              </div>
+              <div>
+                <label class="muted font-bold block mb-1">1st Interview Pass</label>
+                <input type="number" id="rec-1st-count" min="0" value="0" class="field" />
+                <button type="button" onclick="stepFormCount('rec-1st-count', 1)" class="chip-btn mt-1">+1 1st Pass</button>
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="muted font-bold block mb-1">2nd Interview Attended</label>
+                <input type="number" id="rec-2nd-attendees" min="0" value="0" class="field" />
+                <button type="button" onclick="stepFormCount('rec-2nd-attendees', 1)" class="chip-btn mt-1">+1 2nd Attend</button>
+              </div>
+              <div>
+                <label class="muted font-bold block mb-1">2nd No-Show (Didn't Come)</label>
+                <input type="number" id="rec-2nd-noshow" min="0" value="0" class="field" />
+                <button type="button" onclick="stepFormCount('rec-2nd-noshow', 1)" class="chip-btn mt-1">+1 No-Show</button>
+              </div>
+            </div>
+            <div class="pt-2 flex items-center gap-2">
+              <button type="submit" class="btn primary flex-1">Save Recruitment Tracker</button>
+              <button type="button" id="rec-cancel-btn" onclick="resetRecruitmentForm()" class="hidden btn secondary">Cancel</button>
+              <button type="button" onclick="hideRecruitmentEntry()" class="btn secondary">Hide Entry</button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Recruitment Hired Drawer -->
+        <div id="recruitment-entry-hired" class="entry-drawer-backdrop hidden" onclick="if(event.target===this)hideRecruitmentEntry()">
+          <form id="rec-hired-form" onsubmit="saveRecruitmentHired(event)" class="entry-drawer-panel space-y-3.5">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+              <div><h3 class="font-bold text-base text-slate-900">Recruitment Hired Staff Entry</h3><p class="muted mt-0.5">Record confirmed hired staff.</p></div>
+              <button type="button" onclick="hideRecruitmentEntry()" class="btn secondary py-1 px-2.5">✕ Close</button>
+            </div>
+            <input type="hidden" id="rec-hired-id" />
+            <label class="muted font-bold">Department *</label>
+            <select id="rec-hired-dept" class="field" required></select>
+            <label class="muted font-bold">Job Position / Role *</label>
+            <input id="rec-hired-role" class="field" required placeholder="e.g. HR Executive" />
+            <label class="muted font-bold">Hired Staff *</label>
+            <input id="rec-hired-count" type="number" min="1" class="field" required value="1" />
+            <div class="grid grid-cols-2 gap-3">
+              <div><label class="muted font-bold">From Date *</label><input id="rec-hired-from" type="date" class="field" required /></div>
+              <div><label class="muted font-bold">To Date *</label><input id="rec-hired-to" type="date" class="field" required /></div>
+            </div>
+            <button type="submit" class="btn primary w-full">Save Hired Staff</button>
+            <button type="button" onclick="hideRecruitmentEntry()" class="btn secondary w-full">Hide Entry</button>
+          </form>
+        </div>
+
+        <!-- 1. Recruitment Need Staff Records -->
+        <div class="panel">
+          <h3 class="font-bold text-slate-900 mb-1">Recruitment Need Staff Records</h3>
+          <p class="muted mb-3">Required staff records by department, position and target date.</p>
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs text-left">
+              <thead class="bg-slate-50 text-slate-700"><tr><th class="p-3">Department</th><th class="p-3">Job Position</th><th class="p-3 text-center">Required Staff</th><th class="p-3">Start Date</th><th class="p-3">Target Date</th><th class="p-3 text-right">Actions</th></tr></thead>
+              <tbody id="rec-need-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- 2. Recruitment Tracker Records with 1-Click Action Buttons -->
+        <div class="panel">
+          <div class="flex flex-wrap justify-between gap-2 mb-3">
+            <div>
+              <h3 class="font-bold text-slate-900">Recruitment Tracker Records (1-Click Stage Buttons)</h3>
+              <p class="muted mt-0.5">Click stage buttons to advance/increment Shortlisted, 1st Interview, or 2nd Interview counts immediately.</p>
+            </div>
+            <span class="tag bg-blue-50 text-blue-700"><span id="rec-count">0</span> Records</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs text-left">
+              <thead class="bg-slate-50 text-slate-700">
+                <tr>
+                  <th class="p-3">Date Range</th>
+                  <th class="p-3 text-center">CV Screened</th>
+                  <th class="p-3 text-center">Shortlisted</th>
+                  <th class="p-3 text-center">1st Interview</th>
+                  <th class="p-3 text-center">2nd Interview</th>
+                  <th class="p-3 text-right">Quick Stage &amp; Actions</th>
+                </tr>
+              </thead>
+              <tbody id="manage-rec-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- 3. Recruitment Hired Staff Records -->
+        <div class="panel">
+          <h3 class="font-bold text-slate-900 mb-1">Recruitment Hired Staff Records</h3>
+          <p class="muted mb-3">Confirmed hired staff records by department, position and date range.</p>
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs text-left">
+              <thead class="bg-slate-50 text-slate-700"><tr><th class="p-3">Department</th><th class="p-3">Job Position</th><th class="p-3 text-center">Hired Staff</th><th class="p-3">Date Range</th><th class="p-3">Onboarding</th><th class="p-3">Target Difference</th><th class="p-3 text-right">Action</th></tr></thead>
+              <tbody id="rec-hired-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ENTRY 4: MEETINGS & MINUTES -->
+      <div id="entry-meetings" class="entrypanel hidden grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <form id="mtg-form" onsubmit="saveMeetingMetric(event)" class="panel lg:col-span-4 space-y-3">
+          <h3 class="font-bold">Log Meeting / Training Metric</h3>
+          <label class="muted">Description *</label>
+          <select id="mtg-desc" class="field" required>
+            <option value="Meeting">Meeting</option>
+            <option value="Training">Training</option>
+            <option value="Report">Report</option>
+            <option value="Meeting Leave">Meeting Leave</option>
+            <option value="Meeting Late">Meeting Late</option>
+            <option value="Training Leave">Training Leave</option>
+            <option value="Training Late">Training Late</option>
+            <option value="Meeting Link">Meeting Link</option>
+            <option value="Executive Meeting Summary Report">Executive Meeting Summary Report</option>
+            <option value="Meeting & Training Documents">Meeting & Training Documents</option>
+          </select>
+          <div class="grid grid-cols-2 gap-2">
+            <div><label class="muted">Target Frequency *</label><input id="mtg-target" type="number" min="0" class="field" required value="1" /></div>
+            <div><label class="muted">Actual Count *</label><input id="mtg-actual" type="number" min="0" class="field" required value="1" /></div>
+          </div>
+          <label class="muted">Remark</label>
+          <input id="mtg-remark" class="field" placeholder="e.g. Completed on schedule" />
+          <label class="muted">BHAG Contribution</label>
+          <input id="mtg-bhag" class="field" value="Management Coordination & Execution" />
+          <button type="submit" class="btn primary w-full">Save Meeting Metric</button>
+        </form>
+
+        <div class="panel lg:col-span-8 space-y-3">
+          <h3 class="font-bold">Meetings & Minutes Register (<span id="mtg-count">0</span>)</h3>
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs text-left">
+              <thead class="bg-slate-50">
+                <tr>
+                  <th class="p-2.5">Description</th>
+                  <th class="p-2.5">Target</th>
+                  <th class="p-2.5">Actual</th>
+                  <th class="p-2.5">Remark</th>
+                  <th class="p-2.5">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="mtg-table"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ENTRY 5: DEPT DEVELOPMENT -->
+      <div id="entry-deptdev" class="entrypanel hidden grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <form id="dd-form" onsubmit="saveDeptDevItem(event)" class="panel lg:col-span-4 space-y-3">
+          <h3 class="font-bold">Log Department Development Item</h3>
+          <label class="muted">Description *</label>
+          <input id="dd-desc" class="field" required placeholder="e.g. Standardize MD Office Filing & SOP" />
+          <div class="grid grid-cols-2 gap-2">
+            <div><label class="muted">Progress *</label><input id="dd-prog" type="number" min="0" class="field" required value="1" /></div>
+            <div><label class="muted">Status Count *</label><input id="dd-stat" type="number" min="0" class="field" required value="1" /></div>
+          </div>
+          <label class="muted">Remark</label>
+          <input id="dd-remark" class="field" placeholder="e.g. Completed and rolled out" />
+          <button type="submit" class="btn primary w-full">Save Dept Development</button>
+        </form>
+
+        <div class="panel lg:col-span-8 space-y-3">
+          <h3 class="font-bold">Department Development Register (<span id="dd-count">0</span>)</h3>
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs text-left">
+              <thead class="bg-slate-50">
+                <tr>
+                  <th class="p-2.5">Description</th>
+                  <th class="p-2.5">Progress</th>
+                  <th class="p-2.5">Status</th>
+                  <th class="p-2.5">Remark</th>
+                  <th class="p-2.5">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="dd-table"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ENTRY 6: INNOVATIVE & CREATIVE -->
+      <div id="entry-innovative" class="entrypanel hidden grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <form id="inn-form" onsubmit="saveInnovativeItem(event)" class="panel lg:col-span-4 space-y-3">
+          <h3 class="font-bold">Log Innovative & Creative Initiative</h3>
+          <label class="muted">Description *</label>
+          <input id="inn-desc" class="field" required placeholder="e.g. Weekly Executive Feedback Loop" />
+          <label class="muted">To Do *</label>
+          <input id="inn-todo" class="field" required placeholder="e.g. Collect Good Points & Challenges every Friday" />
+          <label class="muted">Feedback Categories</label>
+          <input id="inn-cats" class="field" value="Good Point / Need Improvement / New Ideas / Challenges" />
+          <label class="muted">Remark</label>
+          <input id="inn-remark" class="field" placeholder="e.g. Target rollout next week" />
+          <button type="submit" class="btn primary w-full">Save Initiative</button>
+        </form>
+
+        <div class="panel lg:col-span-8 space-y-3">
+          <h3 class="font-bold">Innovative & Creative Register (<span id="inn-count">0</span>)</h3>
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs text-left">
+              <thead class="bg-slate-50">
+                <tr>
+                  <th class="p-2.5">Description & To Do</th>
+                  <th class="p-2.5">Feedback Categories</th>
+                  <th class="p-2.5">Purpose & Remark</th>
+                  <th class="p-2.5">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="inn-table"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ENTRY 7: ATTENDANCE (LEAVE, LATE, UNPAID LEAVE, ABSENT) -->
+      <div id="entry-attendance" class="entrypanel hidden space-y-5">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <form id="attendance-form" class="panel lg:col-span-4 space-y-3" onsubmit="saveAttendance(event)">
+            <h3 class="font-bold" id="att-heading">Record Leave, Late, Unpaid Leave or Absent</h3>
+            <input type="hidden" id="att-id" />
+            <label class="muted">Staff Name *</label>
+            <select id="att-name" class="field" required></select>
+            <label class="muted">Record Type *</label>
+            <select id="att-type" class="field" required onchange="toggleAttendanceCategoryField()">
+              <option value="Late">Late</option>
+              <option value="Leave">Leave</option>
+              <option value="Unpaid Leave">Unpaid Leave</option>
+              <option value="Absent">Absent</option>
+            </select>
+            <div id="att-cat-wrap" class="hidden">
+              <label class="muted">Leave Category *</label>
+              <select id="att-category" class="field"></select>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div><label class="muted">From Date *</label><input id="att-from" type="date" class="field" required /></div>
+              <div><label class="muted">To Date *</label><input id="att-to" type="date" class="field" required /></div>
+            </div>
+            <label class="muted">Duration (Days / Times) *</label>
+            <input id="att-duration" type="number" min="0.5" step="0.5" class="field" required value="1" />
+            <label class="muted">Remarks</label>
+            <textarea id="att-notes" class="field" rows="2"></textarea>
+            <button type="submit" class="btn primary w-full">Save Attendance Record</button>
+            <button type="button" onclick="resetAttendanceForm()" class="btn secondary w-full">Clear</button>
+          </form>
+
+          <div class="panel lg:col-span-8 space-y-3">
+            <h3 class="font-bold">Attendance Log (<span id="att-count">0</span>)</h3>
+            <div class="overflow-x-auto">
+              <table class="w-full text-xs text-left">
+                <thead class="bg-slate-50">
+                  <tr>
+                    <th class="p-2.5">Staff</th>
+                    <th class="p-2.5">Type & Category</th>
+                    <th class="p-2.5">Dates</th>
+                    <th class="p-2.5">Duration</th>
+                    <th class="p-2.5">Remarks</th>
+                    <th class="p-2.5">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="attendance-table"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ENTRY 8: TASKS & PROJECTS -->
+      <div id="entry-tasks" class="entrypanel hidden grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <form id="task-form" onsubmit="saveTask(event)" class="panel lg:col-span-4 space-y-3">
+          <h3 class="font-bold" id="task-heading">Add New Task / Activity</h3>
+          <input type="hidden" id="task-id" />
+          <div class="grid grid-cols-2 gap-2">
+            <div><label class="muted">Task ID *</label><input id="task-code" class="field" required placeholder="MDO-TSK-01" /></div>
+            <div><label class="muted">Task Type *</label><select id="task-type" class="field" required onchange="updateTaskType()"><option value="Routine Task">Routine Task</option><option value="Objective Task">Objective Task</option></select></div>
+          </div>
+          <div id="routine-task-wrap">
+            <label class="muted">Task / Deliverable *</label>
+            <input id="task-title" class="field" placeholder="e.g. Weekly Meeting Minutes Review" />
+          </div>
+          <div id="objective-task-wrap" class="hidden space-y-2">
+            <label class="muted">Linked Objective *</label>
+            <select id="task-objective" class="field" onchange="handleObjectiveSelectChange()"><option value="">Select objective...</option></select>
+            <input id="task-objective-title" class="field" placeholder="Objective Task title" />
+          </div>
+          <label class="muted">Assigned Member *</label>
+          <select id="task-owner" class="field" required><option value="">Select member...</option></select>
+          <div class="grid grid-cols-2 gap-2">
+            <div><label class="muted">Start Date</label><input id="task-date" type="date" class="field" required /></div>
+            <div><label class="muted">Due Date</label><input id="task-due" type="date" class="field" required /></div>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div><label class="muted">Status</label><select id="task-status" class="field" onchange="updateTaskProgressControls()"><option>In Progress</option><option>Pending</option><option>Completed</option><option>Overdue</option></select></div>
+            <div><label class="muted">Priority</label><select id="task-priority" class="field"><option>High</option><option selected>Medium</option><option>Low</option></select></div>
+          </div>
+          <label class="muted">Progress (%)</label>
+          <input id="task-progress" type="number" min="0" max="100" step="1" value="50" class="field" oninput="setText('progress-label',(this.value||0)+'%')" />
+          <b id="progress-label" class="text-xs text-indigo-700">50%</b>
+          <button type="submit" class="btn primary w-full">Save Task</button>
+          <button type="button" onclick="resetTask()" class="btn secondary w-full">Clear</button>
+        </form>
+
+        <div class="panel lg:col-span-8">
+          <h3 class="font-bold mb-3">Task Register (<span id="task-count">0</span>)</h3>
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs text-left">
+              <thead class="bg-slate-50"><tr><th class="p-3">Task / Type</th><th class="p-3">Owner</th><th class="p-3">Due</th><th class="p-3">Progress</th><th class="p-3">Status</th><th class="p-3">Actions</th></tr></thead>
+              <tbody id="task-table"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         TAB 4: TEAM PROFILES & WORKLOAD
+         ===================================================================== -->
+    <section id="view-team" class="hidden space-y-5">
+      <div class="panel">
+        <h2 class="font-bold text-lg">Team Profiles & Operational Ownership</h2>
+        <p class="muted mt-1">Manage MD Office team members who handle government relations, banking, recruitment, meetings, and initiatives.</p>
+      </div>
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <form id="member-form" onsubmit="saveMember(event)" class="panel lg:col-span-4 space-y-3">
+          <h3 class="font-bold">Add / Edit Team Member</h3>
+          <input type="hidden" id="member-id" />
+          <label class="muted">Full Name *</label>
+          <input id="member-name" class="field" required placeholder="e.g. Shane" />
+          <label class="muted">Role / Position</label>
+          <input id="member-role" class="field" placeholder="e.g. MD Office Operations Lead" />
+          <label class="muted">Responsibilities</label>
+          <textarea id="member-resp" class="field" rows="2" placeholder="Core responsibilities and ownership areas"></textarea>
+          <button type="submit" class="btn primary w-full">Save Member</button>
+        </form>
+        <div id="team-grid" class="lg:col-span-8 grid grid-cols-1 md:grid-cols-2 gap-4 content-start"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 bg-slate-900 text-white px-4 py-3 rounded-xl text-xs shadow-xl hidden"></div>
+
+  <!-- Executive Detail Modal -->
+  <div id="detail-modal" class="hidden fixed inset-0 z-[60] bg-slate-950/60 p-3 sm:p-6 flex items-center justify-center" onclick="if(event.target===this)closeKpiDetail()">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-5xl max-h-[88vh] overflow-hidden flex flex-col">
+      <div class="flex flex-wrap items-center justify-between gap-3 p-4 sm:p-5 border-b bg-slate-50">
+        <div>
+          <h2 id="detail-title" class="font-bold text-lg text-slate-900">Details</h2>
+          <p id="detail-subtitle" class="muted mt-0.5">Executive Summary details</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <div id="detail-modal-tabs" class="hidden flex flex-wrap gap-1.5 bg-slate-200/80 p-1 rounded-lg"></div>
+          <button type="button" onclick="closeKpiDetail()" class="btn secondary">✕ Close</button>
+        </div>
+      </div>
+      <div id="detail-content" class="p-4 sm:p-5 overflow-auto"></div>
+    </div>
+  </div>
+
+  <!-- Custom Non-Blocking Dialog -->
+  <div id="custom-dialog" class="hidden fixed inset-0 z-[70] bg-slate-950/60 p-4 flex items-center justify-center" onclick="if(event.target===this)closeCustomDialog()">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md p-5 space-y-4">
+      <div class="flex items-start gap-3">
+        <div class="p-2.5 rounded-xl bg-amber-100 text-amber-700 shrink-0"><i data-lucide="alert-triangle" class="w-5 h-5"></i></div>
+        <div>
+          <h3 id="dialog-title" class="font-bold text-base text-slate-900">Notice</h3>
+          <p id="dialog-message" class="text-xs text-slate-600 mt-1 leading-relaxed"></p>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2 border-t">
+        <button id="dialog-cancel-btn" type="button" onclick="closeCustomDialog()" class="btn secondary">Cancel</button>
+        <button id="dialog-confirm-btn" type="button" class="btn primary">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'mdOfficeWeeklyDashboard_clean_v1';
+    const SEED_DEPARTMENTS = [
+      'HR Department',
+      'Administration',
+      'Sales Department',
+      'Finance & Account',
+      'Operations & Engineering',
+      'Digital Marketing'
+    ];
+    const DEFAULT_BANK_LIST = ['KBZ Bank', 'AYA Bank', 'MCB Bank', 'CB Bank', 'Yoma Bank'];
+    const today = () => new Date().toISOString().slice(0, 10);
+    const uid = () => 'id-' + Math.random().toString(36).slice(2, 9) + '-' + Date.now().toString(36);
+    const val = (id) => (document.getElementById(id)?.value ?? '').trim();
+    const setval = (id, v) => { const el = document.getElementById(id); if (el) el.value = v ?? ''; };
+    const setText = (id, t) => { const el = document.getElementById(id); if (el) el.textContent = String(t ?? ''); };
+    const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const sanitizeRestrictedText = (s) => String(s ?? '').replace(/[<>]/g, '').trim();
+
+    const charts = {};
+    let dialogConfirmAction = null;
+
+    const blank = () => ({
+      govTasks: [],
+      bankingItems: [],
+      bankingBanks: [...DEFAULT_BANK_LIST],
+      departments: [...SEED_DEPARTMENTS],
+      recruitment: [],
+      recruitmentNeed: [],
+      recruitmentHired: [],
+      meetingsMetrics: [],
+      deptDevItems: [],
+      innovativeItems: [],
+      tasks: [],
+      objectives: [],
+      attendance: [],
+      members: [],
+      leaveCategories: ['Annual Leave', 'Medical Leave', 'Casual Leave', 'Unpaid Leave']
+    });
+
+    function sanitizeDataObject(raw) {
+      const d = { ...blank(), ...(raw && typeof raw === 'object' ? raw : {}) };
+      ['govTasks', 'bankingItems', 'bankingBanks', 'departments', 'recruitment', 'recruitmentNeed', 'recruitmentHired', 'meetingsMetrics', 'deptDevItems', 'innovativeItems', 'tasks', 'objectives', 'attendance', 'members'].forEach(k => {
+        if (!Array.isArray(d[k])) d[k] = [];
+      });
+      if (!d.departments.length) d.departments = [...SEED_DEPARTMENTS];
+      if (!d.bankingBanks.length) d.bankingBanks = [...DEFAULT_BANK_LIST];
+      d.bankingBanks = [...new Set(d.bankingBanks.map(b => sanitizeRestrictedText(b)).filter(Boolean))];
+      return d;
+    }
+
+    function loadInitialData() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) return sanitizeDataObject(JSON.parse(saved));
+      } catch (e) {}
+      return buildSampleData();
+    }
+
+    function buildSampleData() {
+      return sanitizeDataObject({
+        govTasks: [
+          { id: 'gov-1', tier: 'Core Task', date: '2026-11-18', title: 'Transformer Installation & Power Upgrade', action: 'Submit EPC approval documents & follow up', progressNote: 'Payment completed / Awaiting site inspection', status: 'In Progress', bhag: 'Project Readiness & Legal Compliance' },
+          { id: 'gov-2', tier: 'Core Task', date: '2026-11-22', title: 'Fire Safety & YCDC Occupancy Certificate', action: 'Coordinate joint inspection schedule', progressNote: 'Checklist verified by engineering', status: 'Open', bhag: 'Project Readiness & Legal Compliance' },
+          { id: 'gov-3', tier: 'Non Core Task', date: '2026-11-25', title: 'Company Registration Annual Return', action: 'File DICA MyCO annual update', progressNote: 'Draft prepared for MD signature', status: 'In Progress', bhag: 'Corporate Governance' },
+          { id: 'gov-4', tier: 'To Do Task', date: '2026-12-01', title: 'Municipal Signage & Billboard Renewal', action: 'Prepare renewal application packet', progressNote: 'Scheduled for next week', status: 'Open', bhag: 'Brand & Regulatory Compliance' },
+          { id: 'gov-5', tier: 'Pending Task', date: '2026-11-28', title: 'Land Lease Extension Endorsement', action: 'Follow up with regional committee', progressNote: 'Awaiting committee review date', status: 'Pending', bhag: 'Asset Security' }
+        ],
+        bankingItems: [
+          { id: 'bnk-1', category: 'Loan', bank: 'KBZ Bank', item: 'Working Capital Facility Renewal', progress: 'Financial statements submitted to RM', date: '2026-11-19', status: 'In Progress', bhag: 'Financial Liquidity' },
+          { id: 'bnk-2', category: 'Home Loan', bank: 'AYA Bank', item: 'Customer Home Loan MOU Partnership', progress: 'Term sheet under legal review', date: '2026-11-24', status: 'In Progress', bhag: 'Customer Home Loan Support' },
+          { id: 'bnk-3', category: 'Banking Documents', bank: 'MCB Bank', item: 'Authorized Signatory & Board Resolution Update', progress: 'Signed and delivered to branch', date: '2026-11-27', status: 'Completed', bhag: 'Treasury Governance' }
+        ],
+        bankingBanks: [...DEFAULT_BANK_LIST],
+        departments: [...SEED_DEPARTMENTS],
+        recruitment: [
+          {
+            id: 'rectrk-1',
+            startDate: '2026-11-16',
+            endDate: '2026-11-30',
+            date: '2026-11-16',
+            screenedCount: 42,
+            shortCount: 22,
+            firstIntDoneCount: 16,
+            firstPassCount: 12,
+            attIntCount: 8,
+            secondIntCount: 8,
+            secondNoShowCount: 2
+          }
+        ],
+        recruitmentNeed: [
+          {
+            id: 'recneed-1',
+            department: 'Sales Department',
+            position: 'BD Executive',
+            requiredStaff: 2,
+            startDate: '2026-11-17',
+            endDate: '2026-12-10',
+            date: '2026-12-10'
+          },
+          {
+            id: 'recneed-2',
+            department: 'Administration',
+            position: 'MD Office Coordinator',
+            requiredStaff: 1,
+            startDate: '2026-11-21',
+            endDate: '2026-12-05',
+            date: '2026-12-05'
+          }
+        ],
+        recruitmentHired: [
+          {
+            id: 'rechi-1',
+            department: 'Administration',
+            position: 'MD Office Coordinator',
+            hiredCount: 1,
+            startDate: '2026-11-25',
+            endDate: '2026-11-30',
+            date: '2026-11-30',
+            onboardingDate: '2026-12-04',
+            onboardingCount: 1,
+            onboardingDifference: -1
+          }
+        ],
+        meetingsMetrics: [
+          { id: 'mtg-1', code: 'MTG-01', description: 'Meeting', targetFreq: 8, actualFreq: 7, remark: '1 rescheduled due to site visit', bhag: 'Management Coordination & Execution', date: '2026-11-30' },
+          { id: 'mtg-2', code: 'MTG-02', description: 'Training', targetFreq: 4, actualFreq: 4, remark: 'All weekly sessions completed', bhag: 'Team Capability Building', date: '2026-11-30' },
+          { id: 'mtg-3', code: 'MTG-03', description: 'Report', targetFreq: 4, actualFreq: 4, remark: 'Executive reports submitted on time', bhag: 'Executive Visibility', date: '2026-11-30' },
+          { id: 'mtg-4', code: 'MTG-04', description: 'Meeting Late', targetFreq: 0, actualFreq: 1, remark: 'Traffic delay noted', bhag: 'Meeting Discipline', date: '2026-11-30' }
+        ],
+        deptDevItems: [
+          { id: 'dd-1', code: 'DD-01', description: 'Standardize MD Office Document & Permit Tracker SOP', progressVal: 1, statusVal: 1, remark: 'Rolled out to all coordinators', status: 'Completed', date: '2026-11-26' },
+          { id: 'dd-2', code: 'DD-02', description: 'Digital Banking Signatory & Loan Checklist', progressVal: 1, statusVal: 1, remark: 'Active in weekly review', status: 'Completed', date: '2026-11-29' }
+        ],
+        innovativeItems: [
+          { id: 'inn-1', code: 'INN-01', description: 'Weekly Executive Feedback & Idea Pulse', todo: 'Collect Good Points, Challenges & New Ideas every Friday', feedbackCats: 'Good Point / Need Improvement / New Ideas / Challenges', purpose: 'Junior Development / Department Development', remark: 'Adopted across MD Office', bhag: 'Junior Development / Department Development', status: 'In Progress', date: '2026-11-28' }
+        ],
+        objectives: [
+          { id: 'obj-1', code: 'MDO-OBJ-01', title: 'Complete Phase 2 Permit & Legal Compliance', start: '2026-11-16', target: '2026-12-12', priority: 'High' },
+          { id: 'obj-2', code: 'MDO-OBJ-02', title: 'Close Key MD Office & BD Recruitment Roles', start: '2026-11-16', target: '2026-12-10', priority: 'High' }
+        ],
+        tasks: [
+          { id: 'tsk-1', code: 'MDO-TSK-01', type: 'Objective Task', title: 'Complete Phase 2 Permit & Legal Compliance', objective: 'obj-1', owner: 'Shane', date: '2026-11-16', due: '2026-12-10', status: 'In Progress', priority: 'High', progress: 75 },
+          { id: 'tsk-2', code: 'MDO-TSK-02', type: 'Routine Task', title: 'Weekly MD Executive Minutes & Action Log', objective: null, owner: 'May Thu', date: '2026-11-18', due: '2026-12-05', status: 'Completed', priority: 'Medium', progress: 100 },
+          { id: 'tsk-3', code: 'MDO-TSK-03', type: 'Objective Task', title: 'Close Key MD Office & BD Recruitment Roles', objective: 'obj-2', owner: 'Kyaw Zin', date: '2026-11-20', due: '2026-12-08', status: 'In Progress', priority: 'High', progress: 65 }
+        ],
+        members: [
+          { id: 'mem-1', name: 'Shane', role: 'MD Office Operations Lead', resp: 'Government Relations, Permits & Executive Coordination' },
+          { id: 'mem-2', name: 'May Thu', role: 'Executive Coordinator', resp: 'Meetings, Minutes, Banking Documentation & Reporting' },
+          { id: 'mem-3', name: 'Kyaw Zin', role: 'HR & Admin Officer', resp: 'Recruitment Pipeline, Onboarding & Attendance Tracking' }
+        ],
+        attendance: [
+          { id: 'att-1', name: 'Kyaw Zin', type: 'Late', category: '', from: '2026-11-24', to: '2026-11-24', date: '2026-11-24', duration: 1, notes: 'Morning traffic delay (10 mins)' },
+          { id: 'att-2', name: 'May Thu', type: 'Leave', category: 'Annual Leave', from: '2026-12-02', to: '2026-12-02', date: '2026-12-02', duration: 1, notes: 'Approved 1-day annual leave' }
+        ]
+      });
+    }
+
+    let data = loadInitialData();
+
+    function persist() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      } catch (e) {}
+      updateStorage();
+      render();
+    }
+
+    function updateStorage() {
+      try {
+        const bytes = new Blob([localStorage.getItem(STORAGE_KEY) || '']).size;
+        setText('storage', (bytes / 1024).toFixed(1) + ' KB');
+      } catch (e) {
+        setText('storage', '0.0 KB');
+      }
+    }
+
+    function toast(msg) {
+      const el = document.getElementById('toast');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.add('hidden'), 2600);
+    }
+
+    function showNotice(msg, title = 'Notice') {
+      setText('dialog-title', title);
+      setText('dialog-message', msg);
+      document.getElementById('dialog-cancel-btn')?.classList.add('hidden');
+      const okBtn = document.getElementById('dialog-confirm-btn');
+      if (okBtn) {
+        okBtn.textContent = 'OK';
+        okBtn.className = 'btn primary';
+      }
+      dialogConfirmAction = null;
+      document.getElementById('custom-dialog')?.classList.remove('hidden');
+    }
+
+    function showConfirm(msg, onConfirm, title = 'Confirm Action', danger = false) {
+      setText('dialog-title', title);
+      setText('dialog-message', msg);
+      document.getElementById('dialog-cancel-btn')?.classList.remove('hidden');
+      const okBtn = document.getElementById('dialog-confirm-btn');
+      if (okBtn) {
+        okBtn.textContent = 'Confirm';
+        okBtn.className = danger ? 'btn bg-rose-600 hover:bg-rose-700 text-white' : 'btn primary';
+      }
+      dialogConfirmAction = onConfirm;
+      document.getElementById('custom-dialog')?.classList.remove('hidden');
+    }
+
+    function closeCustomDialog() {
+      document.getElementById('custom-dialog')?.classList.add('hidden');
+      dialogConfirmAction = null;
+    }
+
+    document.getElementById('dialog-confirm-btn')?.addEventListener('click', () => {
+      const fn = dialogConfirmAction;
+      closeCustomDialog();
+      if (typeof fn === 'function') fn();
+    });
+
+    function openConfirmModal(type) {
+      if (type === 'resetAll') {
+        showConfirm('Clear all stored records and reset the dashboard to empty?', () => {
+          data = blank();
+          persist();
+          toast('All dashboard data reset');
+        }, 'Reset Dashboard Data', true);
+      }
+    }
+
+    function loadSampleData() {
+      showConfirm('Load realistic MD Office sample data? This replaces current entries.', () => {
+        data = buildSampleData();
+        persist();
+        toast('Sample data loaded');
+      }, 'Load Sample Data');
+    }
+
+    function togglePresentationMode() {
+      document.body.classList.toggle('presentation-mode');
+    }
+
+    function switchTab(tabName) {
+      document.querySelectorAll('.tab').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.tab === tabName);
+      });
+      ['executive', 'objectives', 'entry', 'team'].forEach(v => {
+        document.getElementById('view-' + v)?.classList.toggle('hidden', v !== tabName);
+      });
+      if (tabName === 'executive') renderExecutive();
+    }
+
+    function showEntry(entryKey) {
+      document.querySelectorAll('.entrytab').forEach(btn => {
+        const isTarget = btn.dataset.entry === entryKey;
+        btn.classList.toggle('primary', isTarget);
+        btn.classList.toggle('secondary', !isTarget);
+      });
+      document.querySelectorAll('.entrypanel').forEach(panel => {
+        panel.classList.toggle('hidden', panel.id !== 'entry-' + entryKey);
+      });
+      if (entryKey === 'recruitment') renderRecruitment();
+    }
+
+    // Global Date Range Filtering
+    function applyPreset() {
+      const p = val('preset');
+      const now = new Date();
+      if (p === 'ALL') {
+        setval('from', '');
+        setval('to', '');
+        setText('period-label', 'All Reporting Dates');
+      } else if (p === 'MONTH') {
+        const first = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().slice(0, 10);
+        const last = new Date(now.getFullYear(), now.getMonth() + 1, 0).toISOString().slice(0, 10);
+        setval('from', first);
+        setval('to', last);
+        setText('period-label', `${first} to ${last}`);
+      } else if (p === '30') {
+        const past = new Date(Date.now() - 30 * 86400000).toISOString().slice(0, 10);
+        const end = today();
+        setval('from', past);
+        setval('to', end);
+        setText('period-label', `${past} to ${end}`);
+      }
+      render();
+    }
+
+    function customDates() {
+      setval('preset', 'CUSTOM');
+      const f = val('from');
+      const t = val('to');
+      setText('period-label', f || t ? `${f || 'Start'} to ${t || 'Present'}` : 'All Reporting Dates');
+      render();
+    }
+
+    function filtered(col) {
+      const list = Array.isArray(data[col]) ? data[col] : [];
+      const f = val('from');
+      const t = val('to');
+      if (!f && !t) return list;
+      return list.filter(item => {
+        const dStart = item.startDate || item.from || item.start || item.date || '';
+        const dEnd = item.endDate || item.to || item.target || item.due || dStart;
+        if (!dStart && !dEnd) return true;
+        if (f && dEnd && dEnd < f) return false;
+        if (t && dStart && dStart > t) return false;
+        return true;
+      });
+    }
+
+    function populateSelectors() {
+      const members = data.members || [];
+      const memberOpts = '<option value="">Select staff...</option>' + members.map(m => `<option value="${esc(m.name)}">${esc(m.name)}</option>`).join('');
+      ['att-name', 'task-owner'].forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const cur = el.value;
+        el.innerHTML = memberOpts;
+        if (cur && members.some(m => m.name === cur)) el.value = cur;
+      });
+    }
+
+    // Government Relations CRUD & Render
+    function resetGovForm() {
+      document.getElementById('gov-form')?.reset();
+      setval('gov-id', '');
+      setval('gov-date', today());
+      setText('gov-heading', 'Log Government Relations Task');
+    }
+
+    function saveGovItem(e) {
+      e.preventDefault();
+      const rec = {
+        id: val('gov-id') || uid(),
+        tier: val('gov-tier') || 'Core Task',
+        date: val('gov-date') || today(),
+        title: sanitizeRestrictedText(val('gov-title')),
+        action: sanitizeRestrictedText(val('gov-action')),
+        progressNote: sanitizeRestrictedText(val('gov-progress')),
+        status: val('gov-status') || 'Open',
+        bhag: sanitizeRestrictedText(val('gov-bhag')) || 'Project Readiness & Legal Compliance'
+      };
+      const idx = data.govTasks.findIndex(x => x.id === rec.id);
+      if (idx < 0) data.govTasks.unshift(rec);
+      else data.govTasks[idx] = rec;
+      resetGovForm();
+      persist();
+      toast('Government Relations task saved');
+    }
+
+    function editGovItem(id) {
+      const x = (data.govTasks || []).find(a => a.id === id);
+      if (!x) return;
+      setval('gov-id', x.id);
+      setval('gov-tier', x.tier);
+      setval('gov-date', x.date || today());
+      setval('gov-title', x.title);
+      setval('gov-action', x.action);
+      setval('gov-progress', x.progressNote || '');
+      setval('gov-status', x.status || 'Open');
+      setval('gov-bhag', x.bhag || '');
+      setText('gov-heading', 'Edit Government Relations Task');
+    }
+
+    function renderGovItems() {
+      const q = val('gov-search').toLowerCase();
+      const rows = filtered('govTasks').filter(x =>
+        !q || [x.tier, x.title, x.action, x.progressNote, x.bhag, x.status].some(v => String(v || '').toLowerCase().includes(q))
+      );
+      setText('gov-count', rows.length);
+      const tbody = document.getElementById('gov-table');
+      if (!tbody) return;
+      tbody.innerHTML = rows.map(x => `
+        <tr class="border-t align-top">
+          <td class="p-2.5"><span class="tag bg-rose-50 text-rose-700">${esc(x.tier)}</span><div class="font-bold mt-1">${esc(x.title)}</div><div class="muted">${esc(x.date || '')}</div></td>
+          <td class="p-2.5"><div>${esc(x.action)}</div><div class="text-indigo-700 font-semibold mt-0.5">${esc(x.progressNote || '—')}</div></td>
+          <td class="p-2.5 text-slate-700">${esc(x.bhag || '—')}</td>
+          <td class="p-2.5 font-semibold">${esc(x.status)}</td>
+          <td class="p-2.5 whitespace-nowrap">
+            <button type="button" class="text-indigo-600 mr-2" onclick="editGovItem('${x.id}')">Edit</button>
+            <button type="button" class="text-rose-600" onclick="delItem('govTasks','${x.id}')">Delete</button>
+          </td>
+        </tr>
+      `).join('') || `<tr><td colspan="5" class="p-6 text-center text-slate-400">No Government Relations tasks recorded yet.</td></tr>`;
+    }
+
+    // Banking CRUD & Render
+    function ensureBankingBanksDropdown() {
+      data.bankingBanks = Array.isArray(data.bankingBanks) && data.bankingBanks.length ? data.bankingBanks : [...DEFAULT_BANK_LIST];
+      const sel = document.getElementById('bnk-bank');
+      if (!sel) return;
+      const cur = sel.value;
+      sel.innerHTML = '<option value="">Select bank...</option>' + data.bankingBanks.map(b => `<option value="${esc(b)}">${esc(b)}</option>`).join('');
+      if (cur && data.bankingBanks.includes(cur)) sel.value = cur;
+    }
+
+    function toggleBankingQuickRegister(force) {
+      const box = document.getElementById('bnk-quick-register-box');
+      if (!box) return;
+      if (typeof force === 'boolean') box.classList.toggle('hidden', !force);
+      else box.classList.toggle('hidden');
+    }
+
+    function quickRegisterBank() {
+      const name = sanitizeRestrictedText(val('bnk-new-bank-name'));
+      if (!name) {
+        showNotice('Please enter a bank name.');
+        return;
+      }
+      if (!data.bankingBanks.some(b => b.toLowerCase() === name.toLowerCase())) {
+        data.bankingBanks.push(name);
+      }
+      ensureBankingBanksDropdown();
+      setval('bnk-bank', name);
+      setval('bnk-new-bank-name', '');
+      toggleBankingQuickRegister(false);
+      persist();
+      toast('Bank registered: ' + name);
+    }
+
+    function resetBankingForm() {
+      document.getElementById('banking-form')?.reset();
+      setval('bnk-id', '');
+      setval('bnk-date', today());
+      setText('bnk-heading', 'Log Banking Item');
+      ensureBankingBanksDropdown();
+    }
+
+    function saveBankingItem(e) {
+      e.preventDefault();
+      const rec = {
+        id: val('bnk-id') || uid(),
+        category: val('bnk-cat') || 'Loan',
+        bank: sanitizeRestrictedText(val('bnk-bank')),
+        item: sanitizeRestrictedText(val('bnk-item')),
+        progress: sanitizeRestrictedText(val('bnk-progress')),
+        date: val('bnk-date') || today(),
+        status: val('bnk-status') || 'Open',
+        bhag: sanitizeRestrictedText(val('bnk-bhag')) || 'Financial Liquidity'
+      };
+      const idx = data.bankingItems.findIndex(x => x.id === rec.id);
+      if (idx < 0) data.bankingItems.unshift(rec);
+      else data.bankingItems[idx] = rec;
+      resetBankingForm();
+      persist();
+      toast('Banking item saved');
+    }
+
+    function editBankingItem(id) {
+      const x = (data.bankingItems || []).find(a => a.id === id);
+      if (!x) return;
+      ensureBankingBanksDropdown();
+      setval('bnk-id', x.id);
+      setval('bnk-cat', x.category);
+      setval('bnk-bank', x.bank);
+      setval('bnk-item', x.item);
+      setval('bnk-progress', x.progress || '');
+      setval('bnk-date', x.date || today());
+      setval('bnk-status', x.status || 'Open');
+      setval('bnk-bhag', x.bhag || '');
+      setText('bnk-heading', 'Edit Banking Item');
+    }
+
+    function renderBankingItems() {
+      const q = val('bnk-search').toLowerCase();
+      const rows = filtered('bankingItems').filter(x =>
+        !q || [x.category, x.bank, x.item, x.progress, x.bhag, x.status].some(v => String(v || '').toLowerCase().includes(q))
+      );
+      setText('bnk-count', rows.length);
+      const tbody = document.getElementById('bnk-table');
+      if (!tbody) return;
+      tbody.innerHTML = rows.map(x => `
+        <tr class="border-t align-top">
+          <td class="p-2.5"><span class="tag bg-sky-50 text-sky-700">${esc(x.category)}</span><div class="font-bold mt-1">${esc(x.bank)}</div><div class="muted">${esc(x.date || '')}</div></td>
+          <td class="p-2.5"><div class="font-bold">${esc(x.item)}</div><div class="text-indigo-700 font-semibold mt-0.5">${esc(x.progress || '—')}</div></td>
+          <td class="p-2.5 text-slate-700">${esc(x.bhag || '—')}</td>
+          <td class="p-2.5 font-semibold">${esc(x.status)}</td>
+          <td class="p-2.5 whitespace-nowrap">
+            <button type="button" class="text-indigo-600 mr-2" onclick="editBankingItem('${x.id}')">Edit</button>
+            <button type="button" class="text-rose-600" onclick="delItem('bankingItems','${x.id}')">Delete</button>
+          </td>
+        </tr>
+      `).join('') || `<tr><td colspan="5" class="p-6 text-center text-slate-400">No banking items recorded yet.</td></tr>`;
+    }
+
+    // Recruitment CRUD & Render (HRD Dashboard 3-Option Workflow)
+    const normRecKey = (v) => String(v || '').trim().replace(/\s+/g, ' ').toLowerCase();
+
+    function canonicalRecDeptName(rawDept) {
+      const cleaned = sanitizeRestrictedText(rawDept || '').replace(/\s+/g, ' ');
+      if (!cleaned) return '';
+      const target = normRecKey(cleaned);
+      const found = (data.departments || []).find(d => normRecKey(d) === target);
+      return found || cleaned;
+    }
+
+    function ensureRecDeptExists(rawDept) {
+      const cleaned = sanitizeRestrictedText(rawDept || '').replace(/\s+/g, ' ');
+      if (!cleaned) return '';
+      data.departments = Array.isArray(data.departments) ? data.departments : [...SEED_DEPARTMENTS];
+      const existing = data.departments.find(d => normRecKey(d) === normRecKey(cleaned));
+      if (existing) return existing;
+      data.departments.push(cleaned);
+      return cleaned;
+    }
+
+    function syncRecruitmentDepartmentDropdowns() {
+      data.departments = Array.isArray(data.departments) && data.departments.length ? data.departments : [...SEED_DEPARTMENTS];
+      const opts = data.departments.map(d => `<option value="${esc(d)}">${esc(d)}</option>`).join('');
+      ['rec-need-dept', 'rec-hired-dept'].forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const cur = el.value;
+        el.innerHTML = '<option value="">Select Department...</option>' + opts;
+        if (cur && data.departments.some(d => normRecKey(d) === normRecKey(cur))) {
+          el.value = canonicalRecDeptName(cur);
+        } else if (data.departments.length) {
+          el.value = data.departments[0];
+        }
+      });
+    }
+
+    function stepFormCount(inputId, delta) {
+      const el = document.getElementById(inputId);
+      if (!el) return;
+      el.value = Math.max(0, (Number(el.value) || 0) + delta);
+    }
+
+    function quickAdvanceRecruitmentStage(id, stageField, label) {
+      const rec = (data.recruitment || []).find(r => r.id === id);
+      if (!rec) return;
+      if (stageField === 'screenedCount') {
+        rec.screenedCount = (Number(rec.screenedCount) || 0) + 1;
+      } else if (stageField === 'shortCount') {
+        rec.shortCount = (Number(rec.shortCount) || 0) + 1;
+      } else if (stageField === 'firstIntDoneCount') {
+        rec.firstIntDoneCount = (Number(rec.firstIntDoneCount) || 0) + 1;
+      } else if (stageField === 'firstPassCount') {
+        rec.firstPassCount = (Number(rec.firstPassCount) || 0) + 1;
+        if ((Number(rec.firstIntDoneCount) || 0) < rec.firstPassCount) {
+          rec.firstIntDoneCount = rec.firstPassCount;
+        }
+      } else if (stageField === 'attIntCount') {
+        rec.attIntCount = (Number(rec.attIntCount || rec.secondIntCount) || 0) + 1;
+        rec.secondIntCount = rec.attIntCount;
+      } else if (stageField === 'secondNoShowCount') {
+        rec.secondNoShowCount = (Number(rec.secondNoShowCount) || 0) + 1;
+      }
+      persist();
+      toast(`+1 ${label} recorded`);
+    }
+
+    function hideRecruitmentEntry() {
+      ['tracker', 'need', 'hired'].forEach(k => {
+        const el = document.getElementById('recruitment-entry-' + k);
+        if (el) el.classList.add('hidden');
+      });
+      renderRecruitmentEntryRecords();
+    }
+
+    function showRecruitmentEntry(type) {
+      ['tracker', 'need', 'hired'].forEach(k => {
+        const el = document.getElementById('recruitment-entry-' + k);
+        if (el) el.classList.toggle('hidden', k !== type);
+      });
+      syncRecruitmentDepartmentDropdowns();
+      if (type === 'need' && !val('rec-need-id')) {
+        setval('rec-need-from', today());
+        setval('rec-need-to', today());
+      } else if (type === 'tracker' && !val('rec-id')) {
+        setval('rec-date-from', today());
+        setval('rec-date-to', today());
+      } else if (type === 'hired' && !val('rec-hired-id')) {
+        setval('rec-hired-from', today());
+        setval('rec-hired-to', today());
+      }
+      renderRecruitmentEntryRecords();
+    }
+
+    function resetRecruitmentNeedForm() {
+      document.getElementById('rec-need-form')?.reset();
+      setval('rec-need-id', '');
+      setval('rec-need-required', 1);
+      setval('rec-need-from', today());
+      setval('rec-need-to', today());
+      syncRecruitmentDepartmentDropdowns();
+    }
+
+    function resetRecruitmentHiredForm() {
+      document.getElementById('rec-hired-form')?.reset();
+      setval('rec-hired-id', '');
+      setval('rec-hired-count', 1);
+      setval('rec-hired-from', today());
+      setval('rec-hired-to', today());
+      syncRecruitmentDepartmentDropdowns();
+    }
+
+    function resetRecruitmentForm() {
+      document.getElementById('rec-form')?.reset();
+      setval('rec-id', '');
+      setval('rec-date-from', today());
+      setval('rec-date-to', today());
+      setval('rec-applicants', 0);
+      setval('rec-shortlisted', 0);
+      setval('rec-1st-done', 0);
+      setval('rec-1st-count', 0);
+      setval('rec-2nd-attendees', 0);
+      setval('rec-2nd-noshow', 0);
+      setText('rec-form-title', 'Recruitment Tracker Entry');
+      document.getElementById('rec-cancel-btn')?.classList.add('hidden');
+    }
+
+    function upsertRecruitmentItem(col, item) {
+      data[col] = Array.isArray(data[col]) ? data[col] : [];
+      const idx = data[col].findIndex(a => a.id === item.id);
+      if (idx < 0) data[col].unshift(item);
+      else data[col][idx] = item;
+      persist();
+    }
+
+    function saveRecruitmentNeed(e) {
+      e.preventDefault();
+      const from = val('rec-need-from');
+      const to = val('rec-need-to');
+      if (to < from) {
+        showNotice('To Date cannot be earlier than From Date.');
+        return;
+      }
+      const dept = ensureRecDeptExists(val('rec-need-dept'));
+      const pos = sanitizeRestrictedText(val('rec-need-role')).replace(/\s+/g, ' ');
+      const x = {
+        id: val('rec-need-id') || uid(),
+        department: dept,
+        position: pos,
+        requiredStaff: Math.max(1, Number(val('rec-need-required')) || 1),
+        startDate: from,
+        endDate: to,
+        date: to
+      };
+      upsertRecruitmentItem('recruitmentNeed', x);
+      resetRecruitmentNeedForm();
+      hideRecruitmentEntry();
+      toast('Recruitment need saved');
+    }
+
+    function saveRecruitmentTrackerRecord(e) {
+      e.preventDefault();
+      const id = val('rec-id');
+      const from = val('rec-date-from');
+      const to = val('rec-date-to') || from;
+      const screenedCount = Math.max(0, Number(val('rec-applicants')) || 0);
+      const shortCount = Math.max(0, Number(val('rec-shortlisted')) || 0);
+      const firstIntDoneCount = Math.max(0, Number(val('rec-1st-done')) || 0);
+      const firstPassCount = Math.max(0, Number(val('rec-1st-count')) || 0);
+      const attIntCount = Math.max(0, Number(val('rec-2nd-attendees')) || 0);
+      const secondNoShowCount = Math.max(0, Number(val('rec-2nd-noshow')) || 0);
+      if (!from) {
+        showNotice('Please select a Date.');
+        return;
+      }
+      if (to < from) {
+        showNotice('End Date cannot be earlier than Start Date.');
+        return;
+      }
+      upsertRecruitmentItem('recruitment', {
+        id: id || uid(),
+        startDate: from,
+        endDate: to,
+        date: from,
+        screenedCount,
+        shortCount,
+        firstIntDoneCount: Math.max(firstIntDoneCount, firstPassCount),
+        firstPassCount,
+        attIntCount,
+        secondIntCount: attIntCount,
+        secondNoShowCount
+      });
+      renderRecruitmentTrackerRecords();
+      resetRecruitmentForm();
+      hideRecruitmentEntry();
+      toast('Recruitment tracker saved');
+    }
+
+    function saveRecruitmentHired(e) {
+      e.preventDefault();
+      const from = val('rec-hired-from');
+      const to = val('rec-hired-to');
+      if (to < from) {
+        showNotice('To Date cannot be earlier than From Date.');
+        return;
+      }
+      const dept = ensureRecDeptExists(val('rec-hired-dept'));
+      const pos = sanitizeRestrictedText(val('rec-hired-role')).replace(/\s+/g, ' ');
+      const existing = val('rec-hired-id') ? (data.recruitmentHired || []).find(r => r.id === val('rec-hired-id')) : null;
+      const x = {
+        id: val('rec-hired-id') || uid(),
+        department: dept,
+        position: pos,
+        hiredCount: Math.max(1, Number(val('rec-hired-count')) || 1),
+        startDate: from,
+        endDate: to,
+        date: to,
+        onboardingDate: existing?.onboardingDate || '',
+        onboardingCount: existing?.onboardingCount || 0
+      };
+      upsertRecruitmentItem('recruitmentHired', x);
+      resetRecruitmentHiredForm();
+      hideRecruitmentEntry();
+      toast('Hired staff record saved');
+    }
+
+    function editRecruitmentRecord(k, id) {
+      const x = (data[k] || []).find(a => a.id === id);
+      if (!x) return;
+      syncRecruitmentDepartmentDropdowns();
+      if (k === 'recruitment') {
+        setval('rec-id', x.id);
+        setval('rec-date-from', x.startDate || x.date || today());
+        setval('rec-date-to', x.endDate || x.date || today());
+        setval('rec-applicants', x.screenedCount ?? 0);
+        setval('rec-shortlisted', x.shortCount ?? 0);
+        setval('rec-1st-done', x.firstIntDoneCount ?? x.firstPassCount ?? 0);
+        setval('rec-1st-count', x.firstPassCount ?? 0);
+        setval('rec-2nd-attendees', x.attIntCount ?? x.secondIntCount ?? 0);
+        setval('rec-2nd-noshow', x.secondNoShowCount ?? 0);
+        setText('rec-form-title', 'Edit Recruitment Tracker');
+        document.getElementById('rec-cancel-btn')?.classList.remove('hidden');
+        showEntry('recruitment');
+        showRecruitmentEntry('tracker');
+        return;
+      }
+      if (k === 'recruitmentNeed') {
+        setval('rec-need-id', x.id);
+        setval('rec-need-dept', canonicalRecDeptName(x.department));
+        setval('rec-need-role', x.position || '');
+        setval('rec-need-required', x.requiredStaff || 1);
+        setval('rec-need-from', x.startDate || x.date || today());
+        setval('rec-need-to', x.endDate || x.date || today());
+        showEntry('recruitment');
+        showRecruitmentEntry('need');
+      }
+    }
+
+    function recruitmentActions(k, id) {
+      return `<button type="button" class="text-indigo-600 font-semibold mr-2 hover:underline" onclick="editRecruitmentRecord('${k}','${id}')">Edit</button><button type="button" class="text-rose-600 hover:underline" onclick="delItem('${k}','${id}')">Delete</button>`;
+    }
+
+    function renderRecruitmentTrackerRecords() {
+      const recRows = filtered('recruitment');
+      setText('rec-count', recRows.length);
+      const tbody = document.getElementById('manage-rec-tbody');
+      if (!tbody) return;
+      tbody.innerHTML = recRows.map(x => {
+        const scrV = Number(x.screenedCount || 0);
+        const shV = Number(x.shortCount || 0);
+        const d1V = Number(x.firstIntDoneCount || x.firstPassCount || 0);
+        const p1V = Number(x.firstPassCount || 0);
+        const a2V = Number(x.attIntCount || x.secondIntCount || 0);
+        const ns2V = Number(x.secondNoShowCount || 0);
+        return `
+        <tr class="border-t hover:bg-slate-50/70">
+          <td class="p-2.5 font-semibold text-slate-800">${esc(x.startDate || x.date || '—')}${x.endDate && x.endDate !== x.startDate ? ' → ' + esc(x.endDate) : ''}</td>
+          <td class="p-2.5 text-center font-bold text-indigo-600">${scrV}</td>
+          <td class="p-2.5 text-center font-bold text-sky-700">${shV}</td>
+          <td class="p-2.5 text-center font-bold text-violet-700">${d1V} <span class="muted">Done</span> · ${p1V} <span class="muted">Pass</span></td>
+          <td class="p-2.5 text-center font-bold text-amber-700">${a2V} <span class="muted">Att</span>${ns2V > 0 ? ` · <span class="text-rose-600">${ns2V} No-Show</span>` : ''}</td>
+          <td class="p-2.5 text-right whitespace-nowrap">
+            <div class="inline-flex flex-wrap items-center justify-end gap-1">
+              <button type="button" class="chip-btn" onclick="quickAdvanceRecruitmentStage('${x.id}','screenedCount','CV')">+CV</button>
+              <button type="button" class="chip-btn" onclick="quickAdvanceRecruitmentStage('${x.id}','shortCount','Shortlist')">+Short</button>
+              <button type="button" class="chip-btn" onclick="quickAdvanceRecruitmentStage('${x.id}','firstIntDoneCount','1st Done')">+1st Done</button>
+              <button type="button" class="chip-btn" onclick="quickAdvanceRecruitmentStage('${x.id}','firstPassCount','1st Pass')">+1st Pass</button>
+              <button type="button" class="chip-btn" onclick="quickAdvanceRecruitmentStage('${x.id}','attIntCount','2nd Attend')">+2nd Att</button>
+              <button type="button" class="chip-btn" onclick="quickAdvanceRecruitmentStage('${x.id}','secondNoShowCount','2nd No-Show')">+No-Show</button>
+              ${recruitmentActions('recruitment', x.id)}
+            </div>
+          </td>
+        </tr>`;
+      }).join('') || `<tr><td colspan="6" class="p-6 text-center text-slate-400">No records found for this filter/date range.</td></tr>`;
+    }
+
+    function getRecruitmentNeedMatch(hired) {
+      const rows = (data.recruitmentNeed || []).filter(n =>
+        normRecKey(n.department) === normRecKey(hired.department) &&
+        normRecKey(n.position) === normRecKey(hired.position)
+      );
+      if (!rows.length) return null;
+      return rows.slice().sort((a, b) => String(b.endDate || b.date || '').localeCompare(String(a.endDate || a.date || '')))[0];
+    }
+
+    function calcTargetDifference(hired) {
+      const need = getRecruitmentNeedMatch(hired);
+      if (!need || !hired.onboardingDate) return null;
+      const target = new Date((need.endDate || need.date || '') + 'T00:00:00');
+      const onboarding = new Date(hired.onboardingDate + 'T00:00:00');
+      return { days: Math.round((onboarding - target) / 86400000), targetDate: need.endDate || need.date || '' };
+    }
+
+    function toggleOnboardingEntry(id) {
+      const row = document.getElementById('onboarding-entry-' + id);
+      if (row) row.classList.toggle('hidden');
+    }
+
+    function saveRecruitmentOnboarding(id) {
+      const x = (data.recruitmentHired || []).find(r => r.id === id);
+      if (!x) return;
+      const onboardingDate = document.getElementById('onboarding-date-' + id)?.value || '';
+      const onboardingCount = Math.max(0, Number(document.getElementById('onboarding-count-' + id)?.value || 0) || 0);
+      if (!onboardingDate) {
+        showNotice('Please select an Onboarding Date.');
+        return;
+      }
+      if (onboardingCount <= 0) {
+        showNotice('Please enter a valid Onboarding Count.');
+        return;
+      }
+      x.onboardingDate = onboardingDate;
+      x.onboardingCount = onboardingCount;
+      x.onboardingDifference = calcTargetDifference(x)?.days ?? null;
+      persist();
+      toast('Onboarding record saved');
+    }
+
+    function renderRecruitmentEntryRecords() {
+      const need = filtered('recruitmentNeed');
+      const hired = filtered('recruitmentHired');
+      const needEl = document.getElementById('rec-need-tbody');
+      const hiredEl = document.getElementById('rec-hired-tbody');
+      if (needEl) {
+        needEl.innerHTML = need.map(x => `
+          <tr class="border-t hover:bg-slate-50/70">
+            <td class="p-2.5 font-semibold">${esc(canonicalRecDeptName(x.department) || '—')}</td>
+            <td class="p-2.5">${esc(x.position || '—')}</td>
+            <td class="p-2.5 text-center font-bold">${Number(x.requiredStaff || 0)}</td>
+            <td class="p-2.5">${esc(x.startDate || x.date || '—')}</td>
+            <td class="p-2.5">${esc(x.endDate || x.date || '—')}</td>
+            <td class="p-2.5 text-right">${recruitmentActions('recruitmentNeed', x.id)}</td>
+          </tr>`).join('') || `<tr><td colspan="6" class="p-6 text-center text-slate-400">No records found for this filter/date range.</td></tr>`;
+      }
+      if (hiredEl) {
+        hiredEl.innerHTML = hired.map(x => {
+          const diff = calcTargetDifference(x);
+          const onboardText = x.onboardingDate ? `${esc(x.onboardingDate)} · ${Number(x.onboardingCount || 0)}` : '—';
+          let diffText = '—';
+          if (diff) {
+            const label = diff.days === 0 ? 'On Target' : (diff.days > 0 ? `${diff.days} day${diff.days === 1 ? '' : 's'} Late` : `${Math.abs(diff.days)} day${Math.abs(diff.days) === 1 ? '' : 's'} Early`);
+            const cls = diff.days === 0 ? 'text-emerald-700' : (diff.days > 0 ? 'text-rose-700' : 'text-amber-700');
+            diffText = `<span class="font-bold ${cls}">${label}</span>`;
+          }
+          return `
+            <tr class="border-t hover:bg-slate-50/70">
+              <td class="p-2.5 font-semibold">${esc(canonicalRecDeptName(x.department) || '—')}</td>
+              <td class="p-2.5">${esc(x.position || '—')}</td>
+              <td class="p-2.5 text-center font-bold text-emerald-700">${Number(x.hiredCount || 0)}</td>
+              <td class="p-2.5">${esc(x.startDate || x.date || '—')} → ${esc(x.endDate || x.date || '—')}</td>
+              <td class="p-2.5 font-semibold text-teal-700">${onboardText}</td>
+              <td class="p-2.5">${diffText}</td>
+              <td class="p-2.5 text-right whitespace-nowrap">
+                <button type="button" class="text-indigo-600 font-semibold mr-2 hover:underline" onclick="toggleOnboardingEntry('${x.id}')">Onboard</button>
+                <button type="button" class="text-rose-600 hover:underline" onclick="delItem('recruitmentHired','${x.id}')">Delete</button>
+              </td>
+            </tr>
+            <tr id="onboarding-entry-${x.id}" class="hidden bg-teal-50/40">
+              <td colspan="7" class="p-3">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+                  <div><label class="muted font-bold block mb-1">Onboarding Date *</label><input id="onboarding-date-${x.id}" type="date" class="field" value="${esc(x.onboardingDate || today())}" /></div>
+                  <div><label class="muted font-bold block mb-1">Onboarding Count *</label><input id="onboarding-count-${x.id}" type="number" min="1" class="field" value="${Number(x.onboardingCount || x.hiredCount || 1)}" /></div>
+                  <div><button type="button" class="btn primary w-full" onclick="saveRecruitmentOnboarding('${x.id}')">Save Onboarding</button></div>
+                </div>
+              </td>
+            </tr>`;
+        }).join('') || `<tr><td colspan="7" class="p-6 text-center text-slate-400">No records found for this filter/date range.</td></tr>`;
+      }
+    }
+
+    function renderRecruitment() {
+      syncRecruitmentDepartmentDropdowns();
+      renderRecruitmentTrackerRecords();
+      renderRecruitmentEntryRecords();
+    }
+
+    // Meetings & Minutes CRUD & Render
+    function saveMeetingMetric(e) {
+      e.preventDefault();
+      data.meetingsMetrics.unshift({
+        id: uid(),
+        code: 'MTG-' + String((data.meetingsMetrics?.length || 0) + 1).padStart(2, '0'),
+        description: val('mtg-desc'),
+        targetFreq: Number(val('mtg-target')) || 0,
+        actualFreq: Number(val('mtg-actual')) || 0,
+        remark: sanitizeRestrictedText(val('mtg-remark')),
+        bhag: sanitizeRestrictedText(val('mtg-bhag')) || 'Management Coordination & Execution',
+        date: today()
+      });
+      document.getElementById('mtg-form')?.reset();
+      setval('mtg-target', '1');
+      setval('mtg-actual', '1');
+      setval('mtg-bhag', 'Management Coordination & Execution');
+      persist();
+      toast('Meeting metric saved');
+    }
+
+    function renderMeetings() {
+      const rows = data.meetingsMetrics || [];
+      setText('mtg-count', rows.length);
+      const tbody = document.getElementById('mtg-table');
+      if (!tbody) return;
+      tbody.innerHTML = rows.map(x => `
+        <tr class="border-t">
+          <td class="p-2.5 font-bold">${esc(x.description)}<div class="muted">${esc(x.bhag || '')}</div></td>
+          <td class="p-2.5">${esc(x.targetFreq || '—')}</td>
+          <td class="p-2.5 font-bold text-indigo-700">${esc(x.actualFreq || 0)}</td>
+          <td class="p-2.5 text-slate-700">${esc(x.remark || '—')}</td>
+          <td class="p-2.5"><button type="button" class="text-rose-600" onclick="delItem('meetingsMetrics','${x.id}')">Delete</button></td>
+        </tr>
+      `).join('') || `<tr><td colspan="5" class="p-5 text-center text-slate-400">No meeting or training metrics logged yet.</td></tr>`;
+    }
+
+    // Dept Development CRUD & Render
+    function saveDeptDevItem(e) {
+      e.preventDefault();
+      data.deptDevItems.unshift({
+        id: uid(),
+        code: 'DD-' + String((data.deptDevItems?.length || 0) + 1).padStart(2, '0'),
+        description: sanitizeRestrictedText(val('dd-desc')),
+        progressVal: Number(val('dd-prog')) || 0,
+        statusVal: Number(val('dd-stat')) || 0,
+        remark: sanitizeRestrictedText(val('dd-remark')),
+        status: 'Completed',
+        date: today()
+      });
+      document.getElementById('dd-form')?.reset();
+      setval('dd-prog', '1');
+      setval('dd-stat', '1');
+      persist();
+      toast('Department Development item saved');
+    }
+
+    function renderDeptDev() {
+      const rows = data.deptDevItems || [];
+      setText('dd-count', rows.length);
+      const tbody = document.getElementById('dd-table');
+      if (!tbody) return;
+      tbody.innerHTML = rows.map(x => `
+        <tr class="border-t">
+          <td class="p-2.5 font-bold">${esc(x.description)}</td>
+          <td class="p-2.5">${esc(x.progressVal)}</td>
+          <td class="p-2.5">${esc(x.statusVal)}</td>
+          <td class="p-2.5 text-slate-700">${esc(x.remark || '—')}</td>
+          <td class="p-2.5"><button type="button" class="text-rose-600" onclick="delItem('deptDevItems','${x.id}')">Delete</button></td>
+        </tr>
+      `).join('') || `<tr><td colspan="5" class="p-5 text-center text-slate-400">No department development items logged yet.</td></tr>`;
+    }
+
+    // Innovative & Creative CRUD & Render
+    function saveInnovativeItem(e) {
+      e.preventDefault();
+      data.innovativeItems.unshift({
+        id: uid(),
+        code: 'INN-' + String((data.innovativeItems?.length || 0) + 1).padStart(2, '0'),
+        description: sanitizeRestrictedText(val('inn-desc')),
+        todo: sanitizeRestrictedText(val('inn-todo')),
+        feedbackCats: sanitizeRestrictedText(val('inn-cats')) || 'Good Point / Need Improvement / New Ideas / Challenges',
+        purpose: 'Junior Development / Department Development',
+        remark: sanitizeRestrictedText(val('inn-remark')),
+        bhag: 'Junior Development / Department Development',
+        status: 'In Progress',
+        date: today()
+      });
+      document.getElementById('inn-form')?.reset();
+      setval('inn-cats', 'Good Point / Need Improvement / New Ideas / Challenges');
+      persist();
+      toast('Innovative / Creative item saved');
+    }
+
+    function renderInnovative() {
+      const rows = data.innovativeItems || [];
+      setText('inn-count', rows.length);
+      const tbody = document.getElementById('inn-table');
+      if (!tbody) return;
+      tbody.innerHTML = rows.map(x => `
+        <tr class="border-t align-top">
+          <td class="p-2.5 font-bold">${esc(x.description)}<div class="text-indigo-700 font-semibold mt-0.5">To Do: ${esc(x.todo)}</div></td>
+          <td class="p-2.5 text-slate-700">${esc(x.feedbackCats || '—')}</td>
+          <td class="p-2.5 text-slate-700"><div>${esc(x.purpose || '')}</div><div class="muted mt-0.5">${esc(x.remark || '')}</div></td>
+          <td class="p-2.5"><button type="button" class="text-rose-600" onclick="delItem('innovativeItems','${x.id}')">Delete</button></td>
+        </tr>
+      `).join('') || `<tr><td colspan="4" class="p-5 text-center text-slate-400">No innovative or creative items logged yet.</td></tr>`;
+    }
+
+    // Objectives & Tasks
+    function generateNextObjectiveId(excludeId = '') {
+      let maxNum = 0;
+      (data.objectives || []).forEach(o => {
+        if (!o || (excludeId && o.id === excludeId)) return;
+        const m = String(o.code || '').match(/(\d+)(?!.*\d)/);
+        if (m) {
+          const n = parseInt(m[1], 10);
+          if (Number.isFinite(n) && n > maxNum) maxNum = n;
+        }
+      });
+      return 'MDO-OBJ-' + String(maxNum + 1).padStart(2, '0');
+    }
+
+    function syncObjectiveCodeInput(force = false) {
+      const inp = document.getElementById('obj-code');
+      if (!inp) return;
+      const currentId = val('obj-id');
+      if (force || !currentId || !String(inp.value || '').trim()) {
+        inp.value = generateNextObjectiveId(currentId);
+      }
+    }
+
+    function regenerateObjectiveId() {
+      const nextCode = generateNextObjectiveId(val('obj-id'));
+      setval('obj-code', nextCode);
+      toast('Generated Objective ID: ' + nextCode);
+    }
+
+    function resetObjective() {
+      document.getElementById('obj-form')?.reset();
+      setval('obj-id', '');
+      setval('obj-start', today());
+      setval('obj-end', today());
+      syncObjectiveCodeInput(true);
+    }
+
+    function saveObjective(e) {
+      e.preventDefault();
+      const rec = {
+        id: val('obj-id') || uid(),
+        code: val('obj-code') || generateNextObjectiveId(),
+        title: sanitizeRestrictedText(val('obj-title')),
+        start: val('obj-start') || today(),
+        target: val('obj-end') || today(),
+        priority: val('obj-priority') || 'Medium'
+      };
+      const idx = data.objectives.findIndex(x => x.id === rec.id);
+      if (idx < 0) data.objectives.unshift(rec);
+      else data.objectives[idx] = rec;
+      resetObjective();
+      persist();
+      toast('Objective saved');
+    }
+
+    function renderObjectives() {
+      const list = filtered('objectives');
+      setText('obj-total', list.length);
+      setText('obj-done', list.filter(o => data.tasks.some(t => t.objective === o.id && t.status === 'Completed')).length);
+      setText('obj-active', list.filter(o => data.tasks.some(t => t.objective === o.id && t.status === 'In Progress')).length);
+      const tbody = document.getElementById('obj-table');
+      if (!tbody) return;
+      tbody.innerHTML = list.map(o => {
+        const linked = data.tasks.find(t => t.objective === o.id);
+        return `
+          <tr class="border-t">
+            <td class="p-3"><b>${esc(o.code)}</b><div>${esc(o.title)}</div><div class="muted">${esc(o.start)} → ${esc(o.target)}</div></td>
+            <td class="p-3">${linked ? esc(linked.code + ' · ' + linked.title) : 'Not linked'}</td>
+            <td class="p-3">${linked ? (linked.progress || 0) + '%' : '—'}</td>
+            <td class="p-3">${esc(linked?.status || 'Pending')}</td>
+            <td class="p-3"><button type="button" class="text-rose-600" onclick="delItem('objectives','${o.id}')">Delete</button></td>
+          </tr>
+        `;
+      }).join('') || `<tr><td colspan="5" class="p-6 text-center text-slate-400">No objectives defined yet.</td></tr>`;
+    }
+
+    function updateTaskType() {
+      const isObj = val('task-type') === 'Objective Task';
+      document.getElementById('routine-task-wrap')?.classList.toggle('hidden', isObj);
+      document.getElementById('objective-task-wrap')?.classList.toggle('hidden', !isObj);
+      const objSel = document.getElementById('task-objective');
+      if (objSel && isObj) {
+        objSel.innerHTML = '<option value="">Select objective...</option>' + (data.objectives || []).map(o => `<option value="${o.id}">${esc(o.code + ' — ' + o.title)}</option>`).join('');
+      }
+    }
+
+    function handleObjectiveSelectChange() {
+      const obj = (data.objectives || []).find(o => o.id === val('task-objective'));
+      if (obj) setval('task-objective-title', obj.title);
+    }
+
+    function updateTaskProgressControls() {
+      const st = val('task-status');
+      const inp = document.getElementById('task-progress');
+      if (!inp) return;
+      if (st === 'Completed') { inp.value = 100; inp.disabled = true; }
+      else if (st === 'Pending') { inp.value = 0; inp.disabled = true; }
+      else { inp.disabled = false; }
+      setText('progress-label', (inp.value || 0) + '%');
+    }
+
+    function resetTask() {
+      document.getElementById('task-form')?.reset();
+      setval('task-id', '');
+      setval('task-date', today());
+      setval('task-due', today());
+      setval('task-progress', 50);
+      setText('progress-label', '50%');
+      updateTaskType();
+      updateTaskProgressControls();
+    }
+
+    function saveTask(e) {
+      e.preventDefault();
+      const type = val('task-type');
+      const selectedObjective = type === 'Objective Task' ? val('task-objective') : null;
+      const linkedObj = selectedObjective ? (data.objectives || []).find(o => o.id === selectedObjective) : null;
+      const title = sanitizeRestrictedText(type === 'Objective Task' ? (val('task-objective-title') || linkedObj?.title || 'Objective Task') : val('task-title'));
+      const status = val('task-status');
+      const progress = status === 'Completed' ? 100 : status === 'Pending' ? 0 : Math.max(0, Math.min(100, Number(val('task-progress')) || 0));
+      data.tasks.unshift({
+        id: val('task-id') || uid(),
+        code: val('task-code'),
+        type,
+        title,
+        objective: selectedObjective,
+        owner: sanitizeRestrictedText(val('task-owner')),
+        date: val('task-date') || today(),
+        due: val('task-due') || today(),
+        status,
+        priority: val('task-priority'),
+        progress
+      });
+      resetTask();
+      persist();
+      toast('Task saved');
+    }
+
+    function renderTasks() {
+      const list = filtered('tasks');
+      setText('task-count', list.length);
+      const tbody = document.getElementById('task-table');
+      if (!tbody) return;
+      tbody.innerHTML = list.map(x => `
+        <tr class="border-t">
+          <td class="p-3"><b>${esc(x.code)} · ${esc(x.title)}</b><div class="muted">${esc(x.type)}</div></td>
+          <td class="p-3">${esc(x.owner)}</td>
+          <td class="p-3">${esc(x.due)}</td>
+          <td class="p-3">${esc(x.progress)}%</td>
+          <td class="p-3">${esc(x.status)}</td>
+          <td class="p-3"><button type="button" class="text-rose-600" onclick="delItem('tasks','${x.id}')">Delete</button></td>
+        </tr>
+      `).join('') || `<tr><td colspan="6" class="p-6 text-center text-slate-400">No tasks recorded yet.</td></tr>`;
+    }
+
+    // Team & Attendance
+    function saveMember(e) {
+      e.preventDefault();
+      const cleanName = sanitizeRestrictedText(val('member-name'));
+      if (!cleanName) {
+        showNotice('Please enter a valid team member name.', 'Invalid Name');
+        return;
+      }
+      const rec = {
+        id: val('member-id') || uid(),
+        name: cleanName,
+        role: sanitizeRestrictedText(val('member-role')),
+        resp: sanitizeRestrictedText(val('member-resp'))
+      };
+      const idx = data.members.findIndex(x => x.id === rec.id);
+      if (idx < 0) data.members.unshift(rec);
+      else data.members[idx] = rec;
+      document.getElementById('member-form')?.reset();
+      setval('member-id', '');
+      persist();
+      toast('Team member saved');
+    }
+
+    function editMember(id) {
+      const m = data.members.find(x => x.id === id);
+      if (!m) return;
+      setval('member-id', m.id);
+      setval('member-name', m.name);
+      setval('member-role', m.role);
+      setval('member-resp', m.resp);
+      switchTab('team');
+    }
+
+    function renderTeam() {
+      const grid = document.getElementById('team-grid');
+      if (!grid) return;
+      grid.innerHTML = (data.members || []).map(m => `
+        <div class="panel">
+          <div class="flex items-center justify-between">
+            <span class="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-700 flex items-center justify-center font-bold">${esc((m.name || '?')[0].toUpperCase())}</span>
+            <div>
+              <button type="button" class="text-indigo-600 text-xs mr-2" onclick="editMember('${m.id}')">Edit</button>
+              <button type="button" class="text-rose-600 text-xs" onclick="delItem('members','${m.id}')">Delete</button>
+            </div>
+          </div>
+          <h3 class="font-bold mt-3">${esc(m.name)}</h3>
+          <p class="muted">${esc(m.role || 'MD Office Team')}</p>
+          <p class="text-xs mt-2 text-slate-600">${esc(m.resp || '')}</p>
+        </div>
+      `).join('') || `<div class="panel md:col-span-2 text-center py-8 text-xs text-slate-400">No team members added yet. Use the form on the left to add MD Office staff.</div>`;
+    }
+
+    function toggleAttendanceCategoryField() {
+      document.getElementById('att-cat-wrap')?.classList.toggle('hidden', val('att-type') !== 'Leave');
+    }
+
+    function resetAttendanceForm() {
+      document.getElementById('attendance-form')?.reset();
+      setval('att-id', '');
+      setval('att-type', 'Late');
+      setval('att-from', today());
+      setval('att-to', today());
+      setval('att-duration', '1');
+      toggleAttendanceCategoryField();
+    }
+
+    function saveAttendance(e) {
+      e.preventDefault();
+      const type = val('att-type') || 'Late';
+      const from = val('att-from') || today();
+      data.attendance.unshift({
+        id: val('att-id') || uid(),
+        name: sanitizeRestrictedText(val('att-name')),
+        type,
+        category: type === 'Leave' ? (val('att-category') || 'Annual Leave') : '',
+        from,
+        to: val('att-to') || from,
+        date: from,
+        duration: Math.max(0.5, Number(val('att-duration')) || 1),
+        notes: sanitizeRestrictedText(val('att-notes'))
+      });
+      resetAttendanceForm();
+      persist();
+      toast('Attendance record saved');
+    }
+
+    function renderAttendance() {
+      const catSel = document.getElementById('att-category');
+      if (catSel) {
+        catSel.innerHTML = (data.leaveCategories || ['Annual Leave', 'Medical Leave', 'Casual Leave', 'Unpaid Leave']).map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
+      }
+      toggleAttendanceCategoryField();
+      const rows = filtered('attendance');
+      setText('att-count', rows.length);
+      const tbody = document.getElementById('attendance-table');
+      if (!tbody) return;
+      tbody.innerHTML = rows.map(x => `
+        <tr class="border-t">
+          <td class="p-2.5 font-semibold">${esc(x.name)}</td>
+          <td class="p-2.5">${esc(x.type)}${x.category ? ` (${esc(x.category)})` : ''}</td>
+          <td class="p-2.5 whitespace-nowrap">${esc(x.from || x.date)}${x.to && x.to !== x.from ? ` → ${esc(x.to)}` : ''}</td>
+          <td class="p-2.5 font-semibold">${esc(x.duration ?? 1)}</td>
+          <td class="p-2.5 text-slate-600">${esc(x.notes || '—')}</td>
+          <td class="p-2.5"><button type="button" class="text-rose-600" onclick="delItem('attendance','${x.id}')">Delete</button></td>
+        </tr>
+      `).join('') || `<tr><td colspan="6" class="p-6 text-center text-slate-400">No attendance records logged yet.</td></tr>`;
+    }
+
+    function delItem(col, id) {
+      showConfirm('Delete this record?', () => {
+        data[col] = (data[col] || []).filter(x => x.id !== id);
+        persist();
+        toast('Record deleted');
+      }, 'Delete Record', true);
+    }
+
+    // Executive Summary Rendering
+    function renderExecutive() {
+      // 1. Government Relations
+      const allGov = filtered('govTasks');
+      const tierFilter = val('k-gov-tier-filter') || 'ALL';
+      const govRows = tierFilter === 'ALL' ? allGov : allGov.filter(x => x.tier === tierFilter);
+      const coreCnt = allGov.filter(x => x.tier === 'Core Task').length;
+      const nonCoreCnt = allGov.filter(x => x.tier === 'Non Core Task').length;
+      const todoCnt = allGov.filter(x => x.tier === 'To Do Task').length;
+      const pendingTierCnt = allGov.filter(x => x.tier === 'Pending Task' || x.status === 'Pending').length;
+      const progressCnt = allGov.filter(x => x.status === 'In Progress').length;
+
+      setText('k-gov-total', govRows.length);
+      setText('k-gov-pending-badge', pendingTierCnt + ' Pending');
+      setText('k-gov-core', coreCnt);
+      setText('k-gov-noncore', nonCoreCnt);
+      setText('k-gov-todo', todoCnt);
+      setText('k-gov-pending', pendingTierCnt);
+      setText('k-gov-progress', progressCnt);
+
+      const govBreakdownEl = document.getElementById('k-gov-breakdown');
+      if (govBreakdownEl) {
+        const tiers = ['Core Task', 'Non Core Task', 'To Do Task', 'Pending Task'];
+        govBreakdownEl.innerHTML = tiers.map(t => {
+          const cnt = allGov.filter(x => x.tier === t).length;
+          const pct = allGov.length ? Math.round((cnt / allGov.length) * 100) : 0;
+          return `<div class="flex items-center justify-between text-[11px] text-slate-700"><span class="truncate pr-2">• ${esc(t)}</span><span class="font-bold text-rose-700 whitespace-nowrap">${cnt} <span class="text-slate-400 font-normal">(${pct}%)</span></span></div>`;
+        }).join('');
+      }
+
+      // 2. Banking
+      const allBnk = filtered('bankingItems');
+      const bnkCat = val('k-bnk-cat-filter') || 'ALL';
+      const bnkRows = bnkCat === 'ALL' ? allBnk : allBnk.filter(x => x.category === bnkCat);
+      const loanCnt = allBnk.filter(x => x.category === 'Loan').length;
+      const homeCnt = allBnk.filter(x => x.category === 'Home Loan').length;
+      const docCnt = allBnk.filter(x => x.category === 'Banking Documents').length;
+      const uniqueBanks = new Set(allBnk.map(x => x.bank).filter(Boolean)).size;
+
+      setText('k-bnk-total', bnkRows.length);
+      setText('k-bnk-banks-badge', uniqueBanks + ' Banks');
+      setText('k-bnk-loan', loanCnt);
+      setText('k-bnk-home', homeCnt);
+      setText('k-bnk-docs', docCnt);
+
+      const bnkBreakdownEl = document.getElementById('k-bnk-breakdown');
+      if (bnkBreakdownEl) {
+        const bankNames = [...new Set(bnkRows.map(x => x.bank).filter(Boolean))];
+        bnkBreakdownEl.innerHTML = bankNames.length
+          ? bankNames.map(b => {
+              const cnt = bnkRows.filter(x => x.bank === b).length;
+              return `<div class="flex items-center justify-between text-[11px] text-slate-700"><span class="truncate pr-2">• ${esc(b)}</span><span class="font-bold text-sky-700 whitespace-nowrap">${cnt} item(s)</span></div>`;
+            }).join('')
+          : `<div class="text-[11px] text-slate-400">No banking items in current filter.</div>`;
+      }
+
+      // 3. Recruitment (Synced with HRD Recruitment Tracker, Need & Hired records)
+      const needRows = filtered('recruitmentNeed');
+      const hiredRows = filtered('recruitmentHired');
+      const trkRows = filtered('recruitment');
+
+      const totalOpenings = needRows.reduce((s, x) => s + (Number(x.requiredStaff) || 0), 0);
+      const totalCv = trkRows.reduce((s, x) => s + (Number(x.screenedCount) || 0), 0);
+      const totalInt1 = trkRows.reduce((s, x) => s + (Number(x.firstPassCount) || 0), 0);
+      const totalInt2 = trkRows.reduce((s, x) => s + (Number(x.attIntCount || x.secondIntCount) || 0), 0);
+      const totalOffer = trkRows.reduce((s, x) => s + (Number(x.shortCount) || 0), 0);
+      const totalJoin = hiredRows.reduce((s, x) => s + (Number(x.hiredCount) || 0), 0);
+      const total1stDone = trkRows.reduce((s, x) => s + (Number(x.firstIntDoneCount || x.firstPassCount) || 0), 0);
+      const total2ndNoShow = trkRows.reduce((s, x) => s + (Number(x.secondNoShowCount) || 0), 0);
+      const totalOnboarded = hiredRows.reduce((s, x) => s + (Number(x.onboardingCount) || 0), 0);
+
+      const cvTargetRef = totalOpenings > 0 ? totalOpenings * 10 : totalCv;
+      const cvAchPct = cvTargetRef > 0 ? Math.min(100, Math.round((totalCv / cvTargetRef) * 100)) : 0;
+
+      setText('k-rec-openings', totalOpenings);
+      setText('k-rec-cv-badge', totalCv + ' CVs');
+      setText('k-rec-int1', totalInt1);
+      setText('k-rec-int2', totalInt2);
+      setText('k-rec-offer', totalOffer);
+      setText('k-rec-join', totalJoin);
+      setText('k-rec-roles', needRows.length);
+
+      // Section 4B: Recruitment Pipeline & Hiring Progress Summary
+      const fillPct = totalOpenings > 0 ? Math.min(100, Math.round((totalJoin / totalOpenings) * 100)) : (totalJoin > 0 ? 100 : 0);
+      setText('k-s4-cv', totalCv);
+      setText('k-s4-short', totalOffer);
+      setText('k-s4-int1-done', total1stDone);
+      setText('k-s4-int1-pass', totalInt1);
+      setText('k-s4-int2-att', totalInt2);
+      setText('k-s4-int2-noshow', total2ndNoShow);
+      setText('k-s4-hired', totalJoin);
+      setText('k-s4-required', totalOpenings);
+      setText('k-s4-fill-pct', fillPct + '%');
+      setText('k-s4-onboarded', totalOnboarded);
+
+      const diffItems = hiredRows
+        .map(h => ({ h, diff: calcTargetDifference(h) }))
+        .filter(item => item.diff !== null);
+      if (!diffItems.length) {
+        setText('k-s4-target-diff', '—');
+      } else if (diffItems.length === 1) {
+        const d = diffItems[0].diff.days;
+        setText('k-s4-target-diff', d === 0 ? 'On Target' : (d > 0 ? `${d}d Late` : `${Math.abs(d)}d Early`));
+      } else {
+        const avgDays = Math.round(diffItems.reduce((acc, item) => acc + item.diff.days, 0) / diffItems.length);
+        setText('k-s4-target-diff', avgDays === 0 ? 'Avg On Target' : (avgDays > 0 ? `Avg ${avgDays}d Late` : `Avg ${Math.abs(avgDays)}d Early`));
+      }
+
+      const s4Tbody = document.getElementById('exec-rec-summary-tbody');
+      if (s4Tbody) {
+        const roleKeys = new Map();
+        needRows.forEach(n => {
+          const key = `${normRecKey(n.department)}||${normRecKey(n.position)}`;
+          const cur = roleKeys.get(key) || { department: canonicalRecDeptName(n.department), position: n.position, required: 0, hired: 0, onboarded: 0, targetDate: n.endDate || n.date || '—', diffDays: null };
+          cur.required += Number(n.requiredStaff) || 0;
+          if ((n.endDate || n.date) && (!cur.targetDate || cur.targetDate === '—' || (n.endDate || n.date) > cur.targetDate)) {
+            cur.targetDate = n.endDate || n.date;
+          }
+          roleKeys.set(key, cur);
+        });
+        hiredRows.forEach(h => {
+          const key = `${normRecKey(h.department)}||${normRecKey(h.position)}`;
+          const cur = roleKeys.get(key) || { department: canonicalRecDeptName(h.department), position: h.position, required: 0, hired: 0, onboarded: 0, targetDate: '—', diffDays: null };
+          cur.hired += Number(h.hiredCount) || 0;
+          cur.onboarded += Number(h.onboardingCount) || 0;
+          const dInfo = calcTargetDifference(h);
+          if (dInfo) {
+            cur.targetDate = dInfo.targetDate || cur.targetDate;
+            cur.diffDays = dInfo.days;
+          }
+          roleKeys.set(key, cur);
+        });
+
+        const summaryRows = [...roleKeys.values()];
+        s4Tbody.innerHTML = summaryRows.length
+          ? summaryRows.map(r => {
+              let diffBadge = `<span class="muted">—</span>`;
+              if (r.diffDays !== null) {
+                const lbl = r.diffDays === 0 ? 'On Target' : (r.diffDays > 0 ? `${r.diffDays}d Late` : `${Math.abs(r.diffDays)}d Early`);
+                const cls = r.diffDays === 0 ? 'bg-emerald-50 text-emerald-700' : (r.diffDays > 0 ? 'bg-rose-50 text-rose-700' : 'bg-amber-50 text-amber-800');
+                diffBadge = `<span class="tag ${cls}">${esc(lbl)}</span>`;
+              }
+              return `
+                <tr class="border-t">
+                  <td class="p-2.5"><div class="font-bold text-slate-900">${esc(r.department || '—')}</div><div class="muted">${esc(r.position || '—')}</div></td>
+                  <td class="p-2.5 text-center font-bold">${r.required}</td>
+                  <td class="p-2.5 text-center font-bold text-emerald-700">${r.hired}</td>
+                  <td class="p-2.5 text-center font-bold text-teal-700">${r.onboarded}</td>
+                  <td class="p-2.5">${esc(r.targetDate || '—')}</td>
+                  <td class="p-2.5">${diffBadge}</td>
+                </tr>`;
+            }).join('')
+          : `<tr><td colspan="6" class="p-5 text-center text-slate-400">No recruitment need or hired staff records yet.</td></tr>`;
+      }
+
+      // 4. Meetings, Training & Tasks
+      const mtgRows = data.meetingsMetrics || [];
+      const mtgItem = mtgRows.find(m => m.description === 'Meeting') || { actualFreq: 0, targetFreq: 0 };
+      const trnItem = mtgRows.find(m => m.description === 'Training') || { actualFreq: 0, targetFreq: 0 };
+      const repItem = mtgRows.find(m => m.description === 'Report') || { actualFreq: 0, targetFreq: 0 };
+      const mtgLateItem = mtgRows.find(m => m.description === 'Meeting Late') || { actualFreq: 0 };
+
+      const tasks = filtered('tasks');
+      const doneTasks = tasks.filter(x => x.status === 'Completed').length;
+      const taskPct = tasks.length ? Math.round((doneTasks / tasks.length) * 100) : 0;
+
+      setText('k-task-pct', taskPct + '%');
+      setText('k-task-badge', `${doneTasks} / ${tasks.length} Done`);
+      setText('k-mtg-actual', mtgItem.actualFreq || 0);
+      setText('k-mtg-target', mtgItem.targetFreq || 0);
+      setText('k-trn-actual', trnItem.actualFreq || 0);
+      setText('k-trn-target', trnItem.targetFreq || 0);
+      const bTasks = document.getElementById('bar-tasks');
+      if (bTasks) bTasks.style.width = taskPct + '%';
+
+      const combinedActual = (Number(mtgItem.actualFreq) || 0) + (Number(trnItem.actualFreq) || 0);
+      const combinedTarget = (Number(mtgItem.targetFreq) || 0) + (Number(trnItem.targetFreq) || 0);
+      const mtgTrnRate = combinedTarget > 0 ? Math.round((combinedActual / combinedTarget) * 100) : 0;
+      const ddDone = (data.deptDevItems || []).filter(x => Number(x.statusVal) >= Number(x.progressVal || 1)).length;
+
+      setText('k-mtg-trn-rate', mtgTrnRate + '%');
+      setText('k-mtg-freq-badge', mtgTrnRate + '% Target');
+      setText('k-mtg-freq-summary', `${combinedActual} / ${combinedTarget}`);
+      setText('k-rep-actual', `${repItem.actualFreq || 0}/${repItem.targetFreq || 0}`);
+      setText('k-mtg-late-cnt', mtgLateItem.actualFreq || 0);
+      setText('k-dd-done-cnt', `${ddDone}/${(data.deptDevItems || []).length}`);
+      const barMtg = document.getElementById('bar-mtg-freq');
+      if (barMtg) barMtg.style.width = Math.min(100, mtgTrnRate) + '%';
+
+      setText('k-cv-combined', totalCv);
+      setText('k-offer-join-combined', `${totalOffer} / ${totalJoin}`);
+      setText('k-rec-cv-rate-badge', cvAchPct + '% of Target');
+      setText('k-rec-pipeline-summary', `${totalCv} CVs`);
+      setText('k-cv-w1', totalOffer);
+      setText('k-cv-w2', totalInt1);
+      setText('k-int1-total', totalInt1);
+      setText('k-int2-total', totalInt2);
+      setText('k-oj-total', `${totalOffer} / ${totalJoin}`);
+      const barRec = document.getElementById('bar-rec-cv');
+      if (barRec) barRec.style.width = Math.min(100, cvAchPct) + '%';
+
+      // Section 2: Attendance
+      const attRows = filtered('attendance');
+      const staffTotal = (data.members || []).length;
+      const byType = (tp) => attRows.filter(x => x.type === tp);
+      const uLeave = new Set(byType('Leave').map(x => x.name).filter(Boolean)).size;
+      const uLate = new Set(byType('Late').map(x => x.name).filter(Boolean)).size;
+      const uUnpaid = new Set(byType('Unpaid Leave').map(x => x.name).filter(Boolean)).size;
+      const uAbsent = new Set(byType('Absent').map(x => x.name).filter(Boolean)).size;
+
+      const leavePct = staffTotal ? Math.round((uLeave / staffTotal) * 100) : 0;
+      const latePct = staffTotal ? Math.round((uLate / staffTotal) * 100) : 0;
+      const unpaidPct = staffTotal ? Math.round((uUnpaid / staffTotal) * 100) : 0;
+      const absentPct = staffTotal ? Math.round((uAbsent / staffTotal) * 100) : 0;
+
+      setText('k-leave-pct', leavePct + '%'); setText('k-leave-count', uLeave); setText('k-leave-dept-pct', leavePct + '% Staff'); setText('k-leave-staff-ratio', `${uLeave} / ${staffTotal} staff`);
+      setText('k-late-pct', latePct + '%'); setText('k-late-count', uLate); setText('k-late-dept-pct', latePct + '% Staff'); setText('k-late-staff-ratio', `${uLate} / ${staffTotal} staff`);
+      setText('k-unpaid-pct', unpaidPct + '%'); setText('k-unpaid-count', uUnpaid); setText('k-unpaid-dept-pct', unpaidPct + '% Staff'); setText('k-unpaid-staff-ratio', `${uUnpaid} / ${staffTotal} staff`);
+      setText('k-absent-pct', absentPct + '%'); setText('k-absent-count', uAbsent); setText('k-absent-dept-pct', absentPct + '% Staff'); setText('k-absent-staff-ratio', `${uAbsent} / ${staffTotal} staff`);
+
+      // Section 3: Dept Development & Innovative / Creative Cards
+      const ddList = data.deptDevItems || [];
+      const innList = data.innovativeItems || [];
+      setText('exec-dd-count', ddList.length);
+      setText('exec-inn-count', innList.length);
+      setText(
+        'exec-initiative-summary',
+        (ddList.length || innList.length)
+          ? `Dept Dev: ${ddList.length} item(s) • Innovative: ${innList.length} item(s)`
+          : 'No development or innovative initiatives logged yet. Click "+ Add Initiative" to begin.'
+      );
+
+      const cardsWrap = document.getElementById('exec-initiative-cards');
+      if (cardsWrap) {
+        const combinedCards = [
+          ...ddList.map(d => ({
+            badge: 'Department Development',
+            title: d.description,
+            sub: `Progress: ${d.progressVal} · Status: ${d.statusVal}`,
+            body: d.remark || 'Completed',
+            footer: 'MD Office · Dept Development'
+          })),
+          ...innList.map(i => ({
+            badge: 'Innovative & Creative',
+            title: `${i.description} — ${i.todo}`,
+            sub: i.feedbackCats && i.feedbackCats !== '—' ? `Categories: ${i.feedbackCats}` : `Purpose: ${i.purpose || 'Team Development'}`,
+            body: i.remark || i.purpose || 'Active',
+            footer: i.bhag || 'Junior & Department Development'
+          }))
+        ];
+        cardsWrap.innerHTML = combinedCards.length
+          ? combinedCards.map(c => `
+              <div class="kpi flex flex-col justify-between space-y-2">
+                <div>
+                  <span class="tag bg-indigo-50 text-indigo-700">${esc(c.badge)}</span>
+                  <h3 class="text-sm font-bold text-slate-900 mt-2">${esc(c.title)}</h3>
+                  <p class="text-xs text-slate-700 mt-1">${esc(c.sub)}</p>
+                  <p class="muted mt-1">${esc(c.body)}</p>
+                </div>
+                <div class="pt-2 border-t border-slate-100 text-[11px] font-semibold text-slate-600">${esc(c.footer)}</div>
+              </div>
+            `).join('')
+          : `<div class="panel md:col-span-3 text-center py-6 text-xs text-slate-400">No Department Development or Innovative & Creative records yet.</div>`;
+      }
+
+      // Section 4: Charts
+      drawChart('statusChart', 'doughnut', ['Core Task', 'Non Core Task', 'To Do Task', 'Pending Task'], [coreCnt, nonCoreCnt, todoCnt, pendingTierCnt], ['#4f46e5', '#0ea5e9', '#10b981', '#f43f5e']);
+      drawChart(
+        'inspectionChart',
+        'bar',
+        ['CVs Screened', 'Shortlisted', '1st Pass', '2nd Interview', 'Hired'],
+        [totalCv, totalOffer, totalInt1, totalInt2, totalJoin],
+        ['#6366f1', '#0ea5e9', '#8b5cf6', '#f59e0b', '#10b981']
+      );
+    }
+
+    function drawChart(id, type, labels, values, colors) {
+      if (charts[id]) charts[id].destroy();
+      const canvas = document.getElementById(id);
+      if (!canvas || typeof Chart === 'undefined') return;
+      charts[id] = new Chart(canvas, {
+        type,
+        data: { labels, datasets: [{ label: id === 'inspectionChart' ? 'Count' : 'Tasks', data: values, backgroundColor: colors, borderRadius: 6 }] },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: type === 'doughnut' ? 'bottom' : 'top' } },
+          scales: type === 'bar' ? { y: { beginAtZero: true, ticks: { precision: 0 } } } : {}
+        }
+      });
+    }
+
+    function openDetailModal(title, subtitle, htmlContent) {
+      setText('detail-title', title);
+      setText('detail-subtitle', subtitle);
+      document.getElementById('detail-content').innerHTML = htmlContent;
+      document.getElementById('detail-modal').classList.remove('hidden');
+    }
+
+    function closeKpiDetail() {
+      document.getElementById('detail-modal')?.classList.add('hidden');
+    }
+
+    function showGovDetailModal(tierFilter = 'ALL') {
+      const rows = tierFilter === 'ALL' ? filtered('govTasks') : filtered('govTasks').filter(x => x.tier === tierFilter);
+      const html = `<div class="overflow-x-auto"><table class="w-full text-xs"><thead><tr class="bg-slate-50"><th class="p-2.5 text-left">Tier</th><th class="p-2.5 text-left">Task</th><th class="p-2.5 text-left">Action & Progress</th><th class="p-2.5 text-left">BHAG Contribution</th></tr></thead><tbody>${
+        rows.map(x => `<tr class="border-t"><td class="p-2.5 font-semibold">${esc(x.tier)}</td><td class="p-2.5 font-bold">${esc(x.title)}</td><td class="p-2.5">${esc(x.action)} · <span class="text-indigo-700">${esc(x.progressNote || '—')}</span></td><td class="p-2.5">${esc(x.bhag || '—')}</td></tr>`).join('')
+        || `<tr><td colspan="4" class="p-6 text-center text-slate-400">No Government Relations tasks logged yet. Go to Tab 3 → Government Relations to add records.</td></tr>`
+      }</tbody></table></div>`;
+      openDetailModal('Government Relations Tasks', `${rows.length} task(s)`, html);
+    }
+
+    function showBankingDetailModal(catFilter = 'ALL') {
+      const rows = catFilter === 'ALL' ? filtered('bankingItems') : filtered('bankingItems').filter(x => x.category === catFilter);
+      const html = `<div class="overflow-x-auto"><table class="w-full text-xs"><thead><tr class="bg-slate-50"><th class="p-2.5 text-left">Category</th><th class="p-2.5 text-left">Item</th><th class="p-2.5 text-left">Bank</th><th class="p-2.5 text-left">Progress</th><th class="p-2.5 text-left">BHAG</th></tr></thead><tbody>${
+        rows.map(x => `<tr class="border-t"><td class="p-2.5 font-semibold">${esc(x.category)}</td><td class="p-2.5 font-bold">${esc(x.item)}</td><td class="p-2.5">${esc(x.bank)}</td><td class="p-2.5">${esc(x.progress || '—')}</td><td class="p-2.5">${esc(x.bhag || '—')}</td></tr>`).join('')
+        || `<tr><td colspan="5" class="p-6 text-center text-slate-400">No banking items logged yet. Go to Tab 3 → Banking to add records.</td></tr>`
+      }</tbody></table></div>`;
+      openDetailModal('Banking Progress', `${rows.length} item(s)`, html);
+    }
+
+    function showRecruitmentDetailModal() {
+      const needRows = filtered('recruitmentNeed');
+      const trkRows = filtered('recruitment');
+      const hiredRows = filtered('recruitmentHired');
+      const html = `
+        <div class="space-y-5">
+          <div>
+            <h4 class="font-bold text-sm mb-2">Recruitment Need Staff Records (${needRows.reduce((s, x) => s + (Number(x.requiredStaff) || 0), 0)} required)</h4>
+            <table class="w-full text-xs"><thead><tr class="bg-slate-50"><th class="p-2 text-left">Department</th><th class="p-2 text-left">Job Position</th><th class="p-2 text-left">Required</th><th class="p-2 text-left">Start Date</th><th class="p-2 text-left">Target Date</th></tr></thead><tbody>${
+              needRows.map(n => `<tr class="border-t"><td class="p-2 font-bold">${esc(n.department)}</td><td class="p-2">${esc(n.position)}</td><td class="p-2 font-bold">${esc(n.requiredStaff)}</td><td class="p-2">${esc(n.startDate || '—')}</td><td class="p-2">${esc(n.endDate || '—')}</td></tr>`).join('')
+              || `<tr><td colspan="5" class="p-4 text-center text-slate-400">No recruitment need records yet.</td></tr>`
+            }</tbody></table>
+          </div>
+          <div>
+            <h4 class="font-bold text-sm mb-2">Recruitment Tracker Records</h4>
+            <table class="w-full text-xs"><thead><tr class="bg-slate-50"><th class="p-2 text-left">Date Range</th><th class="p-2 text-left">CV Screened</th><th class="p-2 text-left">Shortlisted</th><th class="p-2 text-left">1st Done / Pass</th><th class="p-2 text-left">2nd Attend / No-Show</th></tr></thead><tbody>${
+              trkRows.map(t => `<tr class="border-t"><td class="p-2 font-bold">${esc(t.startDate || '—')} → ${esc(t.endDate || '—')}</td><td class="p-2">${t.screenedCount || 0}</td><td class="p-2">${t.shortCount || 0}</td><td class="p-2">${t.firstIntDoneCount || 0} / ${t.firstPassCount || 0}</td><td class="p-2">${t.attIntCount || 0} / ${t.secondNoShowCount || 0}</td></tr>`).join('')
+              || `<tr><td colspan="5" class="p-4 text-center text-slate-400">No tracker records yet.</td></tr>`
+            }</tbody></table>
+          </div>
+          <div>
+            <h4 class="font-bold text-sm mb-2">Recruitment Hired Staff Records (${hiredRows.reduce((s, x) => s + (Number(x.hiredCount) || 0), 0)} hired)</h4>
+            <table class="w-full text-xs"><thead><tr class="bg-slate-50"><th class="p-2 text-left">Department</th><th class="p-2 text-left">Job Position</th><th class="p-2 text-left">Hired</th><th class="p-2 text-left">Date Range</th><th class="p-2 text-left">Onboarding</th></tr></thead><tbody>${
+              hiredRows.map(h => `<tr class="border-t"><td class="p-2 font-bold">${esc(h.department)}</td><td class="p-2">${esc(h.position)}</td><td class="p-2 font-bold">${esc(h.hiredCount)}</td><td class="p-2">${esc(h.startDate || '—')} → ${esc(h.endDate || '—')}</td><td class="p-2">${h.onboardingDate ? `${esc(h.onboardingDate)} (${h.onboardingCount || 0})` : '—'}</td></tr>`).join('')
+              || `<tr><td colspan="5" class="p-4 text-center text-slate-400">No hired staff records yet.</td></tr>`
+            }</tbody></table>
+          </div>
+        </div>
+      `;
+      openDetailModal('Recruitment Tracker Report', 'Need Staff, Funnel Tracker & Hired Staff Records', html);
+    }
+
+    function showMeetingsDetailModal() {
+      const rows = data.meetingsMetrics || [];
+      const html = `<table class="w-full text-xs"><thead><tr class="bg-slate-50"><th class="p-2 text-left">Description</th><th class="p-2 text-left">Target</th><th class="p-2 text-left">Actual</th><th class="p-2 text-left">Remark</th><th class="p-2 text-left">BHAG</th></tr></thead><tbody>${
+        rows.map(m => `<tr class="border-t"><td class="p-2 font-bold">${esc(m.description)}</td><td class="p-2">${esc(m.targetFreq || '—')}</td><td class="p-2 font-bold">${esc(m.actualFreq || 0)}</td><td class="p-2">${esc(m.remark || '—')}</td><td class="p-2">${esc(m.bhag || '—')}</td></tr>`).join('')
+        || `<tr><td colspan="5" class="p-4 text-center text-slate-400">No meeting or training metrics logged yet.</td></tr>`
+      }</tbody></table>`;
+      openDetailModal('Meeting & Meeting Minutes', `${rows.length} metric(s)`, html);
+    }
+
+    function showInnovativeDetailModal() {
+      const dd = data.deptDevItems || [];
+      const inn = data.innovativeItems || [];
+      const html = `
+        <div class="space-y-5">
+          <div>
+            <h4 class="font-bold text-sm mb-2">Department Development</h4>
+            <table class="w-full text-xs"><thead><tr class="bg-slate-50"><th class="p-2 text-left">Description</th><th class="p-2 text-left">Progress</th><th class="p-2 text-left">Status</th><th class="p-2 text-left">Remark</th></tr></thead><tbody>${
+              dd.map(d => `<tr class="border-t"><td class="p-2 font-bold">${esc(d.description)}</td><td class="p-2">${esc(d.progressVal)}</td><td class="p-2">${esc(d.statusVal)}</td><td class="p-2">${esc(d.remark || '—')}</td></tr>`).join('')
+              || `<tr><td colspan="4" class="p-4 text-center text-slate-400">No department development items yet.</td></tr>`
+            }</tbody></table>
+          </div>
+          <div>
+            <h4 class="font-bold text-sm mb-2">Innovative & Creative</h4>
+            <table class="w-full text-xs"><thead><tr class="bg-slate-50"><th class="p-2 text-left">Description</th><th class="p-2 text-left">To Do</th><th class="p-2 text-left">Feedback Categories</th><th class="p-2 text-left">Purpose & Remark</th></tr></thead><tbody>${
+              inn.map(i => `<tr class="border-t"><td class="p-2 font-bold">${esc(i.description)}</td><td class="p-2">${esc(i.todo)}</td><td class="p-2">${esc(i.feedbackCats || '—')}</td><td class="p-2">${esc(i.purpose || '')} · ${esc(i.remark || '')}</td></tr>`).join('')
+              || `<tr><td colspan="4" class="p-4 text-center text-slate-400">No innovative or creative items yet.</td></tr>`
+            }</tbody></table>
+          </div>
+        </div>
+      `;
+      openDetailModal('Department Development & Innovative / Creative', 'MD Office Initiatives & Feedback Framework', html);
+    }
+
+    function showKpiDetail(kind) {
+      if (kind && kind.startsWith('attendance')) {
+        const rows = filtered('attendance');
+        const html = `<table class="w-full text-xs"><thead><tr class="bg-slate-50"><th class="p-2 text-left">Staff</th><th class="p-2 text-left">Type</th><th class="p-2 text-left">Date</th><th class="p-2 text-left">Duration</th><th class="p-2 text-left">Remarks</th></tr></thead><tbody>${
+          rows.map(x => `<tr class="border-t"><td class="p-2 font-semibold">${esc(x.name)}</td><td class="p-2">${esc(x.type)}</td><td class="p-2">${esc(x.from || x.date)}</td><td class="p-2">${esc(x.duration ?? 1)}</td><td class="p-2">${esc(x.notes || '—')}</td></tr>`).join('')
+          || `<tr><td colspan="5" class="p-4 text-center text-slate-400">No attendance records logged yet.</td></tr>`
+        }</tbody></table>`;
+        openDetailModal('Attendance & Discipline Log', `${rows.length} record(s)`, html);
+        return;
+      }
+      const rows = filtered('tasks');
+      const html = `<table class="w-full text-xs"><thead><tr class="bg-slate-50"><th class="p-2 text-left">Task</th><th class="p-2 text-left">Type</th><th class="p-2 text-left">Owner</th><th class="p-2 text-left">Progress</th><th class="p-2 text-left">Status</th></tr></thead><tbody>${
+        rows.map(x => `<tr class="border-t"><td class="p-2"><b>${esc(x.code)} · ${esc(x.title)}</b></td><td class="p-2">${esc(x.type)}</td><td class="p-2">${esc(x.owner)}</td><td class="p-2">${esc(x.progress)}%</td><td class="p-2">${esc(x.status)}</td></tr>`).join('')
+        || `<tr><td colspan="5" class="p-4 text-center text-slate-400">No tasks logged yet.</td></tr>`
+      }</tbody></table>`;
+      openDetailModal('MD Office Tasks & Projects', `${rows.length} task(s)`, html);
+    }
+
+    function exportCSV() {
+      const rows = [['Section', 'Code / Tier', 'Title / Item', 'Details / Progress', 'BHAG']];
+      (data.govTasks || []).forEach(x => rows.push(['Government Relations', x.tier, x.title, `${x.action} (${x.progressNote || ''})`, x.bhag || '']));
+      (data.bankingItems || []).forEach(x => rows.push(['Banking', x.category, `${x.item} (${x.bank})`, x.progress || '', x.bhag || '']));
+      (data.recruitmentNeed || []).forEach(x => rows.push(['Recruitment Need', x.department, x.position, `Required: ${x.requiredStaff} (${x.startDate} - ${x.endDate})`, '']));
+      (data.recruitment || []).forEach(x => rows.push(['Recruitment Tracker', `${x.startDate} - ${x.endDate}`, `CVs: ${x.screenedCount}`, `Shortlisted: ${x.shortCount}, 1st Pass: ${x.firstPassCount}, 2nd Attend: ${x.attIntCount}`, '']));
+      (data.meetingsMetrics || []).forEach(x => rows.push(['Meetings & Minutes', `Target: ${x.targetFreq}`, x.description, `Actual: ${x.actualFreq} (${x.remark || ''})`, x.bhag || '']));
+      const csv = rows.map(r => r.map(c => '"' + String(c || '').replace(/"/g, '""') + '"').join(',')).join('\n');
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+      a.download = 'md-office-weekly-plan.csv';
+      a.click();
+      toast('CSV exported');
+    }
+
+    function backupJSON() {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
+      a.download = 'md-office-dashboard-backup.json';
+      a.click();
+      toast('JSON backup downloaded');
+    }
+
+    function restoreJSON(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const parsed = JSON.parse(String(ev.target?.result || '{}'));
+          data = sanitizeDataObject(parsed);
+          persist();
+          toast('JSON backup restored');
+        } catch (err) {
+          showNotice('Invalid JSON backup file.', 'Restore Error');
+        }
+        event.target.value = '';
+      };
+      reader.readAsText(file);
+    }
+
+    function render() {
+      populateSelectors();
+      ensureBankingBanksDropdown();
+      syncObjectiveCodeInput(false);
+      renderExecutive();
+      renderGovItems();
+      renderBankingItems();
+      renderRecruitment();
+      renderMeetings();
+      renderDeptDev();
+      renderInnovative();
+      renderObjectives();
+      renderTasks();
+      renderAttendance();
+      renderTeam();
+      updateTaskType();
+      updateTaskProgressControls();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      setval('gov-date', today());
+      setval('bnk-date', today());
+      setval('att-from', today());
+      setval('att-to', today());
+      setval('task-date', today());
+      setval('task-due', today());
+      setval('obj-start', today());
+      setval('obj-end', today());
+      syncObjectiveCodeInput(true);
+      updateStorage();
+      render();
+    });
+  </script>
+    <script>
+(function () {
+  const DASHBOARD_TABS = [
+    { key: 'HR', label: 'HR Dashboard', href: '/HrdDashboard.html' },
+    { key: 'CRM', label: 'Customer Relation Dashboard', href: '/CustomerRelationDashboard.html' },
+    { key: 'MD', label: 'MD Office Dashboard', href: '/MDOfficeDashboard.html' }
+  ];
+
+  const DEPT_OPTIONS = [
+    'ALL',
+    'HR',
+    'Customer Relation',
+    'MD Office'
+  ];
+
+  const STAFF_HIDDEN_TAB_KEYWORDS = [
+    'employee master list',
+    'objectives and goals',
+    'objectives & goals',
+    'team workload',
+    'team profiles & workload'
+  ];
+
+  let currentUser = null;
+  let usersCache = [];
+
+  function isMgmt(u) {
+    return Boolean(u && String(u.role || '').toLowerCase() === 'management');
+  }
+
+  function isStaff(u) {
+    return Boolean(u && String(u.role || '').toLowerCase() === 'staff');
+  }
+
+  function canAccessTab(u, tabKey) {
+    if (!u) return false;
+    if (isMgmt(u)) return true;
+    const dept = String(u.department || '').trim().toLowerCase();
+    if (dept === 'all') return true;
+    if (tabKey === 'HR') return dept === 'hr' || dept.includes('hr');
+    if (tabKey === 'CRM') {
+      return (
+        dept === 'customer relation' ||
+        dept.includes('customer') ||
+        dept.includes('crm') ||
+        dept.includes('property')
+      );
+    }
+    if (tabKey === 'MD') return dept === 'md office' || dept.includes('md');
+    return false;
+  }
+
+  function esc(v) {
+    return String(v ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function showAcctStatus(msg, ok) {
+    const el = document.getElementById('portalAcctStatus');
+    if (!el) return;
+    el.textContent = msg;
+    el.className = ok
+      ? 'text-xs rounded-lg px-3 py-2 mb-3 bg-emerald-50 text-emerald-800 border border-emerald-200 font-medium'
+      : 'text-xs rounded-lg px-3 py-2 mb-3 bg-rose-50 text-rose-800 border border-rose-200 font-medium';
+    el.classList.remove('hidden');
+  }
+
+  function buildRoleSelect(id, selectedRole) {
+    const roles = ['Management', 'HOD', 'Staff'];
+    return `<select id="${id}" class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs bg-white text-slate-800 font-medium">
+      ${roles.map((r) => `<option value="${r}" ${r === selectedRole ? 'selected' : ''}>${r}</option>`).join('')}
+    </select>`;
+  }
+
+  function buildDeptSelect(id, selectedDept) {
+    const list = DEPT_OPTIONS.includes(selectedDept)
+      ? DEPT_OPTIONS
+      : [selectedDept, ...DEPT_OPTIONS];
+    return `<select id="${id}" class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs bg-white text-slate-800 font-medium">
+      ${list.map((d) => `<option value="${esc(d)}" ${d === selectedDept ? 'selected' : ''}>${esc(d)}</option>`).join('')}
+    </select>`;
+  }
+
+  async function refreshUsersTable() {
+    if (!isMgmt(currentUser)) return;
+    const res = await fetch('/api/users');
+    if (!res.ok) return;
+    const data = await res.json();
+    usersCache = data.users || [];
+    const tbody = document.getElementById('portalUsersTbody');
+    if (!tbody) return;
+    tbody.innerHTML = '';
+
+    usersCache.forEach((u, idx) => {
+      const isSelf =
+        currentUser &&
+        String(u.username || '').toLowerCase() === String(currentUser.username || '').toLowerCase();
+      const on = u.enabled !== false;
+      const tr = document.createElement('tr');
+      tr.className = 'hover:bg-slate-50';
+
+      tr.innerHTML = `
+        <td class="py-2.5 px-3 font-semibold text-slate-900">${esc(u.username)}</td>
+        <td class="py-2.5 px-3">
+          <input id="pu-name-${idx}" type="text" value="${esc(u.name || u.username)}" class="w-36 border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs bg-white text-slate-800" />
+        </td>
+        <td class="py-2.5 px-3">${buildRoleSelect('pu-role-' + idx, u.role || 'Staff')}</td>
+        <td class="py-2.5 px-3">${buildDeptSelect('pu-dept-' + idx, u.department || 'ALL')}</td>
+        <td class="py-2.5 px-3">
+          <input id="pu-pass-${idx}" type="text" placeholder="New password" class="w-28 border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs bg-white text-slate-800 font-mono" />
+        </td>
+        <td class="py-2.5 px-3">
+          <button type="button" id="pu-acc-${idx}" data-on="${on ? '1' : '0'}" class="px-3 py-1 rounded-full text-[11px] font-bold text-white cursor-pointer ${on ? 'bg-emerald-500 hover:bg-emerald-600' : 'bg-slate-400 hover:bg-slate-500'}">
+            ${on ? 'ON' : 'OFF'}
+          </button>
+        </td>
+        <td class="py-2.5 px-3">
+          <div class="flex items-center gap-1.5">
+            <button type="button" data-save-idx="${idx}" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold cursor-pointer">Save</button>
+            ${!isSelf ? `<button type="button" data-del-user="${esc(u.username)}" class="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold cursor-pointer">Delete</button>` : ''}
+          </div>
+        </td>
+      `;
+      tbody.appendChild(tr);
+
+      const accBtn = tr.querySelector('#pu-acc-' + idx);
+      if (accBtn) {
+        accBtn.addEventListener('click', () => {
+          const next = accBtn.dataset.on !== '1';
+          accBtn.dataset.on = next ? '1' : '0';
+          accBtn.textContent = next ? 'ON' : 'OFF';
+          accBtn.className = `px-3 py-1 rounded-full text-[11px] font-bold text-white cursor-pointer ${next ? 'bg-emerald-500 hover:bg-emerald-600' : 'bg-slate-400 hover:bg-slate-500'}`;
+        });
+      }
+
+      const saveBtn = tr.querySelector('[data-save-idx="' + idx + '"]');
+      if (saveBtn) {
+        saveBtn.addEventListener('click', async () => {
+          const name = document.getElementById('pu-name-' + idx).value.trim();
+          const role = document.getElementById('pu-role-' + idx).value;
+          const department = document.getElementById('pu-dept-' + idx).value;
+          const newPassword = document.getElementById('pu-pass-' + idx).value;
+          const enabled = document.getElementById('pu-acc-' + idx).dataset.on === '1';
+
+          const r = await fetch('/api/users/password', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              username: u.username,
+              name,
+              role,
+              department,
+              enabled,
+              newPassword
+            })
+          });
+          const d = await r.json();
+          showAcctStatus(d.message || d.error, r.ok);
+          if (r.ok) await refreshUsersTable();
+        });
+      }
+
+      const delBtn = tr.querySelector('[data-del-user]');
+      if (delBtn) {
+        delBtn.addEventListener('click', async () => {
+          const targetUser = delBtn.getAttribute('data-del-user');
+          const r = await fetch('/api/users/' + encodeURIComponent(targetUser), { method: 'DELETE' });
+          const d = await r.json();
+          showAcctStatus(d.message || d.error, r.ok);
+          if (r.ok) await refreshUsersTable();
+        });
+      }
+    });
+  }
+
+  function hideStaffRestrictedTabs() {
+    if (!isStaff(currentUser)) return;
+
+    const candidates = document.querySelectorAll(
+      'button, a, [role="tab"], .tab, .nav-tab, .subtab, li'
+    );
+
+    candidates.forEach((el) => {
+      if (el.closest('#portalTopBar') || el.closest('#portalAcctModal')) return;
+      if (el.querySelector('button, a, [role="tab"]')) return;
+
+      const text = (el.textContent || '').replace(/\s+/g, ' ').trim().toLowerCase();
+      if (!text) return;
+
+      const matched = STAFF_HIDDEN_TAB_KEYWORDS.some((kw) => text.includes(kw));
+      if (!matched) return;
+
+      el.style.setProperty('display', 'none', 'important');
+      el.setAttribute('aria-hidden', 'true');
+
+      const controlsId = el.getAttribute('aria-controls') || el.getAttribute('data-target');
+      if (controlsId) {
+        const panel = document.getElementById(controlsId.replace(/^#/, ''));
+        if (panel) panel.style.setProperty('display', 'none', 'important');
+      }
+    });
+  }
+
+  function enforceStaffRestrictions() {
+    if (!isStaff(currentUser)) return;
+
+    hideStaffRestrictedTabs();
+
+    document.querySelectorAll('button, input[type="submit"], a, form').forEach((el) => {
+      if (el.closest('#portalTopBar') || el.closest('#portalAcctModal')) return;
+      const sig = ((el.textContent || '') + ' ' + (el.id || '') + ' ' + (el.name || '')).toLowerCase();
+      if (sig.includes('assign') || sig.includes('task')) {
+        if (el.tagName === 'FORM') {
+          el.querySelectorAll('button, input, select, textarea').forEach((c) => {
+            c.disabled = true;
+          });
+        } else {
+          el.disabled = true;
+          el.classList.add('opacity-50', 'pointer-events-none');
+        }
+      }
+    });
+
+    const observer = new MutationObserver(() => {
+      hideStaffRestrictedTabs();
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+  }
+
+  function renderPortalBar() {
+    if (document.getElementById('portalTopBar')) return;
+
+    const displayName = currentUser.name || currentUser.username;
+    const deptText = currentUser.department || 'ALL';
+    const roleText = currentUser.role || 'Staff';
+    const allowedTabs = DASHBOARD_TABS.filter((t) => canAccessTab(currentUser, t.key));
+    const currentPath = window.location.pathname.toLowerCase();
+
+    const bar = document.createElement('div');
+    bar.id = 'portalTopBar';
+    bar.style.cssText =
+      'background:#070d1a;color:#f8fafc;border-bottom:1px solid #1e293b;padding:10px 18px;font-family:system-ui,-apple-system,sans-serif;position:sticky;top:0;z-index:9990;';
+
+    const tabsHtml = allowedTabs
+      .map((t) => {
+        const active = currentPath.includes(t.href.toLowerCase().replace('.html', ''));
+        return `<button type="button" data-tab-href="${t.href}" style="padding:7px 14px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;border:1px solid ${
+          active ? '#2563eb' : '#334155'
+        };background:${active ? '#2563eb' : '#f1f5f9'};color:${active ? '#ffffff' : '#0f172a'};">${esc(t.label)}</button>`;
+      })
+      .join('');
+
+    const gearHtml = isMgmt(currentUser)
+      ? `<button id="portalOpenAcctBtn" type="button" title="Account Settings" style="width:36px;height:34px;border-radius:8px;border:1px solid #475569;background:#e2e8f0;color:#0f172a;font-size:16px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;">⚙</button>`
+      : '';
+
+    bar.innerHTML = `
+      <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px;">
+        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
+          <span style="font-weight:700;font-size:15px;letter-spacing:0.2px;margin-right:4px;">Operations Portal</span>
+          <span style="background:#1e293b;border:1px solid #334155;color:#e2e8f0;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:500;">
+            ${esc(displayName)} (${esc(roleText)} · ${esc(deptText)})
+          </span>
+          <span style="background:#064e3b;color:#6ee7b7;padding:4px 10px;border-radius:999px;font-size:11px;font-weight:600;">
+            ● Live Sync Active
+          </span>
+          <span style="background:#1e293b;color:#cbd5e1;padding:4px 10px;border-radius:999px;font-size:11px;">
+            Sync: Ready
+          </span>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          ${gearHtml}
+          <button id="portalLogoutBtn" type="button" style="padding:7px 14px;border-radius:8px;border:none;background:#e11d48;color:#ffffff;font-size:12px;font-weight:700;cursor:pointer;">
+            Logout
+          </button>
+        </div>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
+        ${tabsHtml}
+      </div>
+    `;
+
+    document.body.insertBefore(bar, document.body.firstChild);
+
+    bar.querySelectorAll('[data-tab-href]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const target = btn.getAttribute('data-tab-href');
+        if (target) window.location.href = target;
+      });
+    });
+
+    document.getElementById('portalLogoutBtn').addEventListener('click', async () => {
+      await fetch('/api/logout', { method: 'POST' });
+      window.location.href = '/login.html';
+    });
+
+    if (isMgmt(currentUser)) {
+      buildAccountSettingsModal();
+      document.getElementById('portalOpenAcctBtn').addEventListener('click', async () => {
+        const modal = document.getElementById('portalAcctModal');
+        const st = document.getElementById('portalAcctStatus');
+        if (st) st.classList.add('hidden');
+        if (modal) {
+          modal.style.display = 'flex';
+          await refreshUsersTable();
+        }
+      });
+    }
+  }
+
+  function buildAccountSettingsModal() {
+    if (document.getElementById('portalAcctModal')) return;
+    const modal = document.createElement('div');
+    modal.id = 'portalAcctModal';
+    modal.style.cssText =
+      'display:none;position:fixed;inset:0;z-index:99999;background:rgba(15,23,42,0.72);align-items:center;justify-content:center;padding:16px;font-family:system-ui,-apple-system,sans-serif;';
+
+    modal.innerHTML = `
+      <div style="width:100%;max-width:1120px;max-height:90vh;overflow:auto;background:#ffffff;color:#0f172a;border-radius:16px;padding:22px;box-shadow:0 25px 50px -12px rgba(0,0,0,0.35);">
+        <div style="display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #e2e8f0;padding-bottom:12px;margin-bottom:14px;">
+          <div>
+            <div style="font-size:18px;font-weight:700;color:#0f172a;">Account Settings (Management Only)</div>
+            <div style="font-size:12px;color:#64748b;">Register users, set Role, Department, Access (ON/OFF) and Login Passwords</div>
+          </div>
+          <button id="portalCloseAcctBtn" type="button" style="padding:6px 12px;border-radius:8px;border:1px solid #cbd5e1;background:#f8fafc;color:#0f172a;font-size:12px;font-weight:600;cursor:pointer;">✕ Close</button>
+        </div>
+
+        <form id="portalRegForm" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:12px;margin-bottom:14px;align-items:end;">
+          <div>
+            <label style="display:block;font-size:11px;font-weight:600;color:#475569;margin-bottom:4px;">Username *</label>
+            <input id="pRegUser" type="text" required placeholder="e.g. hod_hr" style="width:100%;padding:7px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:12px;" />
+          </div>
+          <div>
+            <label style="display:block;font-size:11px;font-weight:600;color:#475569;margin-bottom:4px;">Name *</label>
+            <input id="pRegName" type="text" required placeholder="Full Name" style="width:100%;padding:7px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:12px;" />
+          </div>
+          <div>
+            <label style="display:block;font-size:11px;font-weight:600;color:#475569;margin-bottom:4px;">Role</label>
+            <select id="pRegRole" style="width:100%;padding:7px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:12px;background:#fff;">
+              <option value="Management">Management</option>
+              <option value="HOD">HOD</option>
+              <option value="Staff" selected>Staff</option>
+            </select>
+          </div>
+          <div>
+            <label style="display:block;font-size:11px;font-weight:600;color:#475569;margin-bottom:4px;">Department</label>
+            <select id="pRegDept" style="width:100%;padding:7px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:12px;background:#fff;">
+              <option value="ALL">ALL</option>
+              <option value="HR">HR</option>
+              <option value="Customer Relation">Customer Relation</option>
+              <option value="MD Office">MD Office</option>
+            </select>
+          </div>
+          <div>
+            <label style="display:block;font-size:11px;font-weight:600;color:#475569;margin-bottom:4px;">Password *</label>
+            <input id="pRegPass" type="text" required placeholder="e.g. 123" style="width:100%;padding:7px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:12px;font-family:monospace;" />
+          </div>
+          <div>
+            <label style="display:block;font-size:11px;font-weight:600;color:#475569;margin-bottom:4px;">Access</label>
+            <select id="pRegAcc" style="width:100%;padding:7px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:12px;background:#fff;">
+              <option value="true" selected>ON</option>
+              <option value="false">OFF</option>
+            </select>
+          </div>
+          <button type="submit" style="padding:8px 12px;border-radius:8px;border:none;background:#4f46e5;color:#fff;font-size:12px;font-weight:700;cursor:pointer;">+ Register</button>
+        </form>
+
+        <div id="portalAcctStatus" class="hidden text-xs rounded-lg px-3 py-2 mb-3"></div>
+
+        <div style="overflow-x:auto;border:1px solid #e2e8f0;border-radius:12px;">
+          <table style="width:100%;border-collapse:collapse;font-size:12px;text-align:left;">
+            <thead>
+              <tr style="border-bottom:1px solid #e2e8f0;background:#f8fafc;color:#475569;font-weight:600;">
+                <th style="padding:10px 12px;">Username</th>
+                <th style="padding:10px 12px;">Name</th>
+                <th style="padding:10px 12px;">Role</th>
+                <th style="padding:10px 12px;">Department</th>
+                <th style="padding:10px 12px;">Password</th>
+                <th style="padding:10px 12px;">Access</th>
+                <th style="padding:10px 12px;">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="portalUsersTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    `;
+
+    document.body.appendChild(modal);
+
+    document.getElementById('portalCloseAcctBtn').addEventListener('click', () => {
+      modal.style.display = 'none';
+    });
+
+    document.getElementById('portalRegForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const username = document.getElementById('pRegUser').value.trim();
+      const name = document.getElementById('pRegName').value.trim();
+      const role = document.getElementById('pRegRole').value;
+      const department = document.getElementById('pRegDept').value;
+      const newPassword = document.getElementById('pRegPass').value;
+      const enabled = document.getElementById('pRegAcc').value === 'true';
+
+      const r = await fetch('/api/users/password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, name, role, department, enabled, newPassword })
+      });
+      const d = await r.json();
+      showAcctStatus(d.message || d.error, r.ok);
+      if (r.ok) {
+        e.target.reset();
+        await refreshUsersTable();
+      }
+    });
+  }
+
+  (async function init() {
+    try {
+      const res = await fetch('/api/me');
+      if (!res.ok) {
+        window.location.href = '/login.html';
+        return;
+      }
+      const data = await res.json();
+      currentUser = data.user;
+      window.__PORTAL_USER__ = currentUser;
+      renderPortalBar();
+      enforceStaffRestrictions();
+    } catch (e) {
+      console.warn('Portal bar init error:', e);
+    }
+  })();
+})();
+</script>
+ <script>
+(function () {
+  const OFFLINE_QUEUE_KEY = 'portal_offline_sync_queue_v1';
+
+  function loadQueue() {
+    try {
+      const raw = localStorage.getItem(OFFLINE_QUEUE_KEY);
+      const arr = raw ? JSON.parse(raw) : [];
+      return Array.isArray(arr) ? arr : [];
+    } catch {
+      return [];
+    }
+  }
+
+  function saveQueue(q) {
+    try {
+      localStorage.setItem(OFFLINE_QUEUE_KEY, JSON.stringify(q));
+    } catch (e) {
+      console.warn('Queue save failed:', e);
+    }
+  }
+
+  function updateSyncBadge(mode, extraText) {
+    const bar = document.getElementById('portalTopBar');
+    if (!bar) return;
+    const qCount = loadQueue().length;
+    const badge = bar.querySelector('[data-portal-sync-badge]');
+    const sub = bar.querySelector('[data-portal-sync-sub]');
+
+    if (badge) {
+      if (mode === 'offline') {
+        badge.textContent = '● Offline Mode';
+        badge.style.background = '#7f1d1d';
+        badge.style.color = '#fca5a5';
+      } else if (mode === 'syncing') {
+        badge.textContent = '↻ Syncing...';
+        badge.style.background = '#78350f';
+        badge.style.color = '#fde68a';
+      } else {
+        badge.textContent = '● Live Sync Active';
+        badge.style.background = '#064e3b';
+        badge.style.color = '#6ee7b7';
+      }
+    }
+
+    if (sub) {
+      if (qCount > 0) {
+        sub.textContent = `Pending Sync: ${qCount} item(s)`;
+      } else {
+        sub.textContent = extraText || 'Sync: Ready';
+      }
+    }
+  }
+
+  window.portalSaveDashboardData = async function (dashKey, payloadData) {
+    const user = window.__PORTAL_USER__;
+    const role = (user && user.role) || 'Staff';
+    if (String(role).toLowerCase() === 'staff') {
+      return { ok: false, error: 'Staff အနေဖြင့် Data သိမ်းဆည်းခွင့် မရှိပါ။' };
+    }
+
+    const item = {
+      id: Date.now() + '-' + Math.random().toString(36).slice(2, 7),
+      key: dashKey,
+      data: payloadData,
+      savedAt: new Date().toISOString()
+    };
+
+    if (!navigator.onLine) {
+      const q = loadQueue();
+      q.push(item);
+      saveQueue(q);
+      updateSyncBadge('offline');
+      return { ok: true, queued: true, message: 'Offline ဖြစ်နေသဖြင့် Local တွင် သိမ်းထားပြီး Online ရလျှင် Auto Update ဖြစ်ပါမည်။' };
+    }
+
+    try {
+      updateSyncBadge('syncing');
+      const res = await fetch('/api/data/' + encodeURIComponent(dashKey), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ data: payloadData, clientUpdatedAt: item.savedAt })
+      });
+      if (!res.ok) {
+        throw new Error('Server response ' + res.status);
+      }
+      updateSyncBadge('online', 'Sync: Saved');
+      return { ok: true, queued: false };
+    } catch (err) {
+      const q = loadQueue();
+      q.push(item);
+      saveQueue(q);
+      updateSyncBadge('offline');
+      return { ok: true, queued: true, message: 'Server နှင့် ချိတ်ဆက်မရသဖြင့် Queue ထဲ သိမ်းထားပါသည်။' };
+    }
+  };
+
+  let flushing = false;
+  async function flushOfflineQueue() {
+    if (flushing || !navigator.onLine) return;
+    const q = loadQueue();
+    if (q.length === 0) {
+      updateSyncBadge('online');
+      return;
+    }
+
+    flushing = true;
+    updateSyncBadge('syncing');
+
+    const remaining = [];
+    for (const item of q) {
+      try {
+        const res = await fetch('/api/data/' + encodeURIComponent(item.key), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ data: item.data, clientUpdatedAt: item.savedAt })
+        });
+        if (!res.ok) {
+          remaining.push(item);
+        }
+      } catch {
+        remaining.push(item);
+      }
+    }
+
+    saveQueue(remaining);
+    flushing = false;
+    updateSyncBadge(navigator.onLine ? 'online' : 'offline', remaining.length === 0 ? 'Sync: Auto Updated' : undefined);
+  }
+
+  window.addEventListener('online', () => {
+    flushOfflineQueue();
+  });
+
+  window.addEventListener('offline', () => {
+    updateSyncBadge('offline');
+  });
+
+  setInterval(() => {
+    if (navigator.onLine && loadQueue().length > 0) {
+      flushOfflineQueue();
+    } else if (!navigator.onLine) {
+      updateSyncBadge('offline');
+    }
+  }, 5000);
+
+  setTimeout(() => {
+    const bar = document.getElementById('portalTopBar');
+    if (bar) {
+      const spans = bar.querySelectorAll('span');
+      spans.forEach((sp) => {
+        const t = (sp.textContent || '').trim();
+        if (t.includes('Live Sync Active')) sp.setAttribute('data-portal-sync-badge', '1');
+        if (t.includes('Sync: Ready')) sp.setAttribute('data-portal-sync-sub', '1');
+      });
+    }
+    updateSyncBadge(navigator.onLine ? 'online' : 'offline');
+    if (navigator.onLine && loadQueue().length > 0) {
+      flushOfflineQueue();
+    }
+  }, 300);
+})();
+</script>
+</body>
+</html>

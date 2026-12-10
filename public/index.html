@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Main Dashboard Portal</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="min-h-screen bg-slate-950 text-slate-100">
+  <header class="border-b border-slate-800 bg-slate-900/80 backdrop-blur sticky top-0 z-20">
+    <div class="max-w-7xl mx-auto px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-lg bg-indigo-600 flex items-center justify-center font-bold text-white">
+          MP
+        </div>
+        <div>
+          <h1 class="font-bold text-lg leading-tight">Central Dashboard Portal</h1>
+          <p id="currentUserLabel" class="text-xs text-slate-400">Loading user...</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2.5">
+        <button
+          id="openPasswordModalBtn"
+          type="button"
+          class="hidden px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-sm font-medium transition cursor-pointer"
+        >
+          Account Settings
+        </button>
+        <button
+          id="logoutBtn"
+          type="button"
+          class="px-3.5 py-2 rounded-lg bg-rose-600/90 hover:bg-rose-600 text-white text-sm font-medium transition cursor-pointer"
+        >
+          Logout
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 py-8">
+    <div class="mb-6 flex flex-wrap items-center justify-between gap-2">
+      <div>
+        <h2 class="text-2xl font-bold">Dashboards</h2>
+        <p class="text-slate-400 text-sm mt-1">အသုံးပြုလိုသော Dashboard ကို ရွေးချယ်ဝင်ရောက်ပါ။</p>
+      </div>
+      <div id="rolePermissionNote" class="text-xs text-slate-400 bg-slate-900 border border-slate-800 rounded-lg px-3 py-2"></div>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <a id="card-crm" href="/CustomerRelationDashboard.html" data-dept="Customer Relationship & Property" class="dash-card group block rounded-2xl bg-slate-900 border border-slate-800 hover:border-indigo-500 p-6 transition">
+        <div class="flex items-center justify-between mb-4">
+          <span class="px-2.5 py-1 text-xs rounded-full bg-indigo-500/15 text-indigo-300 font-medium">Dashboard 01</span>
+          <span class="text-slate-500 group-hover:text-indigo-400 transition">→</span>
+        </div>
+        <h3 class="text-lg font-bold text-white mb-1.5">Customer Relation Dashboard</h3>
+        <p class="text-sm text-slate-400">Corporate / Retail accounts, engagement hours နှင့် targets များ။</p>
+      </a>
+
+      <a id="card-hr" href="/HrdDashboard.html" data-dept="HR Department" class="dash-card group block rounded-2xl bg-slate-900 border border-slate-800 hover:border-emerald-500 p-6 transition">
+        <div class="flex items-center justify-between mb-4">
+          <span class="px-2.5 py-1 text-xs rounded-full bg-emerald-500/15 text-emerald-300 font-medium">Dashboard 02</span>
+          <span class="text-slate-500 group-hover:text-emerald-400 transition">→</span>
+        </div>
+        <h3 class="text-lg font-bold text-white mb-1.5">HR Dashboard</h3>
+        <p class="text-sm text-slate-400">ဝန်ထမ်းရေးရာ မှတ်တမ်းများနှင့် ဌာနတွင်း အချက်အလက်များ။</p>
+      </a>
+
+      <a id="card-md" href="/MDOfficeDashboard.html" data-dept="ALL" class="dash-card group block rounded-2xl bg-slate-900 border border-slate-800 hover:border-amber-500 p-6 transition">
+        <div class="flex items-center justify-between mb-4">
+          <span class="px-2.5 py-1 text-xs rounded-full bg-amber-500/15 text-amber-300 font-medium">Dashboard 03</span>
+          <span class="text-slate-500 group-hover:text-amber-400 transition">→</span>
+        </div>
+        <h3 class="text-lg font-bold text-white mb-1.5">MD Office Dashboard</h3>
+        <p class="text-sm text-slate-400">MD Office နှင့် ဌာနစုံ အချက်အလက် ခြုံငုံသုံးသပ်ချက်များ။</p>
+      </a>
+    </div>
+  </main>
+
+  <!-- Account Settings Modal (Management Only) -->
+  <div id="passwordModal" class="hidden fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-3 sm:p-5">
+    <div class="w-full max-w-6xl max-h-[90vh] overflow-y-auto rounded-2xl bg-white text-slate-900 border border-slate-200 p-5 sm:p-6 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-slate-200 pb-3.5 mb-4">
+        <div>
+          <h3 class="text-lg font-bold text-slate-900">Account Settings (Management Only)</h3>
+          <p class="text-xs text-slate-500">Register users, set Role, Department, Access (ON/OFF) and Login Passwords</p>
+        </div>
+        <button id="closePasswordModalBtn" type="button" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold cursor-pointer">✕ Close</button>
+      </div>
+
+      <form id="registerAccountForm" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-2.5 bg-slate-50 border border-slate-200 rounded-xl p-3.5 mb-4 items-end">
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-600 mb-1">Username *</label>
+          <input id="regUsername" type="text" required placeholder="e.g. hod_crm" class="w-full px-2.5 py-2 rounded-lg border border-slate-300 text-xs bg-white" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-600 mb-1">Name *</label>
+          <input id="regName" type="text" required placeholder="Full Name" class="w-full px-2.5 py-2 rounded-lg border border-slate-300 text-xs bg-white" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-600 mb-1">Role</label>
+          <select id="regRole" class="w-full px-2.5 py-2 rounded-lg border border-slate-300 text-xs bg-white font-medium">
+            <option value="Management">Management</option>
+            <option value="HOD">HOD</option>
+            <option value="Staff" selected>Staff</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-600 mb-1">Department</label>
+          <select id="regDept" class="w-full px-2.5 py-2 rounded-lg border border-slate-300 text-xs bg-white font-medium">
+            <option value="ALL">ALL</option>
+            <option value="Administration">Administration</option>
+            <option value="HR">HR</option>
+            <option value="HR Department">HR Department</option>
+            <option value="Payment">Payment</option>
+            <option value="Customer Relationship & Property">Customer Relationship & Property</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-600 mb-1">Password *</label>
+          <input id="regPassword" type="text" required placeholder="e.g. 123" class="w-full px-2.5 py-2 rounded-lg border border-slate-300 text-xs bg-white font-mono" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-600 mb-1">Access</label>
+          <select id="regAccess" class="w-full px-2.5 py-2 rounded-lg border border-slate-300 text-xs bg-white font-semibold">
+            <option value="true" selected>ON</option>
+            <option value="false">OFF</option>
+          </select>
+        </div>
+        <button type="submit" class="w-full py-2 px-3 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer">
+          + Register
+        </button>
+      </form>
+
+      <div id="pwStatus" class="hidden text-xs rounded-lg px-3 py-2 mb-3"></div>
+
+      <div class="overflow-x-auto border border-slate-200 rounded-xl">
+        <table class="w-full text-left border-collapse text-xs">
+          <thead>
+            <tr class="border-b border-slate-200 bg-slate-50 text-slate-600 font-semibold">
+              <th class="py-3 px-3">Username</th>
+              <th class="py-3 px-3">Name</th>
+              <th class="py-3 px-3">Role</th>
+              <th class="py-3 px-3">Department</th>
+              <th class="py-3 px-3">Password</th>
+              <th class="py-3 px-3">Access</th>
+              <th class="py-3 px-3">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="usersTableBody" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let currentUser = null;
+    let usersCache = [];
+
+    function isManagementUser(u) {
+      return u && String(u.role || '').toLowerCase() === 'management';
+    }
+
+    function applyPortalPermissions() {
+      if (!currentUser) return;
+      const role = currentUser.role || 'Staff';
+      const dept = currentUser.department || 'ALL';
+      const noteEl = document.getElementById('rolePermissionNote');
+      const acctBtn = document.getElementById('openPasswordModalBtn');
+
+      if (acctBtn) {
+        acctBtn.classList.toggle('hidden', !isManagementUser(currentUser));
+      }
+
+      if (noteEl) {
+        if (role === 'Management') {
+          noteEl.textContent = 'Management: Department အားလုံး ကြည့်ခွင့်ရှိ · Account Settings & Data စီမံခွင့်ရှိ';
+        } else if (role === 'HOD') {
+          noteEl.textContent = 'HOD (' + dept + '): သက်ဆိုင်ရာ Department ကြည့်ခွင့်ရှိ · Data စီမံခွင့်ရှိ';
+        } else {
+          noteEl.textContent = 'Staff (' + dept + '): သက်ဆိုင်ရာ Department သာ ကြည့်ခွင့်ရှိ · Task Assign ပိတ်ထားသည်';
+        }
+      }
+
+      document.querySelectorAll('.dash-card').forEach((card) => {
+        const cardDept = (card.dataset.dept || '').toLowerCase();
+        const userDept = String(dept || '').toLowerCase();
+        const allowed =
+          role === 'Management' ||
+          userDept === 'all' ||
+          cardDept === 'all' ||
+          cardDept === userDept ||
+          cardDept.includes(userDept) ||
+          userDept.includes(cardDept);
+
+        card.classList.toggle('opacity-40', !allowed);
+        card.classList.toggle('pointer-events-none', !allowed);
+      });
+    }
+
+    async function loadMe() {
+      const res = await fetch('/api/me');
+      if (!res.ok) {
+        window.location.href = '/login.html';
+        return;
+      }
+      const data = await res.json();
+      currentUser = data.user;
+      const deptText = currentUser.department && currentUser.department !== 'ALL' ? ' · ' + currentUser.department : ' · All Depts';
+      document.getElementById('currentUserLabel').textContent =
+        'Logged in as: ' + currentUser.username + ' (' + currentUser.role + deptText + ')';
+      applyPortalPermissions();
+    }
+
+    function roleSelectHtml(id, val) {
+      const roles = ['Management', 'HOD', 'Staff'];
+      return `<select id="${id}" class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs bg-white text-slate-800 font-medium">
+        ${roles.map(r => `<option value="${r}" ${r === val ? 'selected' : ''}>${r}</option>`).join('')}
+      </select>`;
+    }
+
+    function deptSelectHtml(id, val) {
+      const depts = ['ALL', 'Administration', 'HR', 'HR Department', 'Payment', 'Customer Relationship & Property'];
+      const list = depts.includes(val) ? depts : [val, ...depts];
+      return `<select id="${id}" class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs bg-white text-slate-800 font-medium">
+        ${list.map(d => `<option value="${escapeHtml(d)}" ${d === val ? 'selected' : ''}>${escapeHtml(d)}</option>`).join('')}
+      </select>`;
+    }
+
+    function escapeHtml(s) {
+      return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    async function loadUsersList() {
+      if (!isManagementUser(currentUser)) return;
+      const res = await fetch('/api/users');
+      if (!res.ok) return;
+      const data = await res.json();
+      usersCache = data.users || [];
+      const tbody = document.getElementById('usersTableBody');
+      tbody.innerHTML = '';
+
+      usersCache.forEach((u, i) => {
+        const isSelf = currentUser && u.username.toLowerCase() === currentUser.username.toLowerCase();
+        const accessOn = u.enabled !== false;
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-slate-50/70';
+
+        tr.innerHTML = `
+          <td class="py-2.5 px-3 font-medium text-slate-900">${escapeHtml(u.username)}</td>
+          <td class="py-2.5 px-3">
+            <input id="row-name-${i}" type="text" value="${escapeHtml(u.name || u.username)}" class="w-36 border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs bg-white text-slate-800" />
+          </td>
+          <td class="py-2.5 px-3">${roleSelectHtml('row-role-' + i, u.role || 'Staff')}</td>
+          <td class="py-2.5 px-3">${deptSelectHtml('row-dept-' + i, u.department || 'ALL')}</td>
+          <td class="py-2.5 px-3">
+            <input id="row-pass-${i}" type="text" placeholder="New password" class="w-28 border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs bg-white text-slate-800 font-mono" />
+          </td>
+          <td class="py-2.5 px-3">
+            <button type="button" id="row-acc-btn-${i}" data-enabled="${accessOn ? '1' : '0'}" onclick="toggleRowAccess(${i})" class="px-3 py-1 rounded-full text-[11px] font-bold text-white cursor-pointer ${accessOn ? 'bg-emerald-500 hover:bg-emerald-600' : 'bg-slate-400 hover:bg-slate-500'}">
+              ${accessOn ? 'ON' : 'OFF'}
+            </button>
+          </td>
+          <td class="py-2.5 px-3">
+            <div class="flex items-center gap-1.5">
+              <button type="button" onclick="saveRowUser(${i})" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold cursor-pointer">Save</button>
+              ${!isSelf ? `<button type="button" onclick="deleteRowUser('${escapeHtml(u.username)}')" class="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold cursor-pointer">Delete</button>` : ''}
+            </div>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    window.toggleRowAccess = function (i) {
+      const btn = document.getElementById('row-acc-btn-' + i);
+      if (!btn) return;
+      const next = btn.dataset.enabled !== '1';
+      btn.dataset.enabled = next ? '1' : '0';
+      btn.textContent = next ? 'ON' : 'OFF';
+      btn.className = `px-3 py-1 rounded-full text-[11px] font-bold text-white cursor-pointer ${next ? 'bg-emerald-500 hover:bg-emerald-600' : 'bg-slate-400 hover:bg-slate-500'}`;
+    };
+
+    window.saveRowUser = async function (i) {
+      const u = usersCache[i];
+      if (!u) return;
+      const name = document.getElementById('row-name-' + i).value.trim();
+      const role = document.getElementById('row-role-' + i).value;
+      const department = document.getElementById('row-dept-' + i).value;
+      const newPassword = document.getElementById('row-pass-' + i).value;
+      const enabled = document.getElementById('row-acc-btn-' + i).dataset.enabled === '1';
+
+      const res = await fetch('/api/users/password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          username: u.username,
+          name,
+          role,
+          department,
+          enabled,
+          newPassword
+        })
+      });
+      const data = await res.json();
+      showPwStatus(data.message || data.error, res.ok);
+      if (res.ok) await loadUsersList();
+    };
+
+    window.deleteRowUser = async function (username) {
+      const dRes = await fetch('/api/users/' + encodeURIComponent(username), { method: 'DELETE' });
+      const dData = await dRes.json();
+      showPwStatus(dData.message || dData.error, dRes.ok);
+      if (dRes.ok) await loadUsersList();
+    };
+
+    function showPwStatus(msg, ok) {
+      const el = document.getElementById('pwStatus');
+      el.textContent = msg;
+      el.className = ok
+        ? 'text-xs rounded-lg px-3 py-2 mb-3 bg-emerald-50 text-emerald-800 border border-emerald-200 font-medium'
+        : 'text-xs rounded-lg px-3 py-2 mb-3 bg-rose-50 text-rose-800 border border-rose-200 font-medium';
+      el.classList.remove('hidden');
+    }
+
+    document.getElementById('logoutBtn').addEventListener('click', async () => {
+      await fetch('/api/logout', { method: 'POST' });
+      window.location.href = '/login.html';
+    });
+
+    const modal = document.getElementById('passwordModal');
+    document.getElementById('openPasswordModalBtn').addEventListener('click', async () => {
+      if (!isManagementUser(currentUser)) return;
+      document.getElementById('pwStatus').classList.add('hidden');
+      modal.classList.remove('hidden');
+      await loadUsersList();
+    });
+
+    document.getElementById('closePasswordModalBtn').addEventListener('click', () => {
+      modal.classList.add('hidden');
+    });
+
+    document.getElementById('registerAccountForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!isManagementUser(currentUser)) return;
+      const username = document.getElementById('regUsername').value.trim();
+      const name = document.getElementById('regName').value.trim();
+      const role = document.getElementById('regRole').value;
+      const department = document.getElementById('regDept').value;
+      const newPassword = document.getElementById('regPassword').value;
+      const enabled = document.getElementById('regAccess').value === 'true';
+
+      const res = await fetch('/api/users/password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, name, role, department, enabled, newPassword })
+      });
+      const data = await res.json();
+      showPwStatus(data.message || data.error, res.ok);
+      if (res.ok) {
+        e.target.reset();
+        await loadUsersList();
+      }
+    });
+
+    loadMe();
+  </script>
+</body>
+</html>
