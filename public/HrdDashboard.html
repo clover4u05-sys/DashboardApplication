@@ -4633,9 +4633,13 @@
   }, 300);
 })();
 </script>
- const DASHBOARD_TABS = [
-    { key: 'HR', label: 'HR Dashboard', href: '/HrdDashboard.html' },
-    { key: 'CRM', label: 'Customer Relation Dashboard', href: '/CustomerRelationDashboard.html' },
-    { key: 'MD', label: 'MD Office Dashboard', href: '/MDOfficeDashboard.html' }
-  ];
+ <script>
+const DASHBOARD_TABS = [
+  { id: 'overview', label: 'Overview', icon: 'layout-dashboard' },
+  { id: 'complaints', label: 'Complaints', icon: 'alert-triangle' },
+  { id: 'requests', label: 'Requests', icon: 'inbox' },
+  { id: 'inspections', label: 'Inspections & Visit', icon: 'clipboard-check' },
+  { id: 'team', label: 'Team Workload', icon: 'users' }
+];
+</script>
 </body></html>
