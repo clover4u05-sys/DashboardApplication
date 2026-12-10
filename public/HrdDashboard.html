@@ -1761,6 +1761,9 @@
     function persist() {
       localStorage.setItem('hrOperationsDashboard_v3', JSON.stringify(data));
       updateStorage();
+      if (typeof window.portalSaveDashboardData === 'function') {
+      window.portalSaveDashboardData('hr_dashboard', data);
+    }
       render();
     }
 
@@ -4246,6 +4249,22 @@
   }
 
   function renderPortalBar() {
+    function applyRoleTabAccess(role) {
+    const allowedByRole = {
+      MD: ['HR', 'CRM', 'MD'],
+      HR: ['HR'],
+      CRM: ['CRM'],
+      ADMIN: ['HR', 'CRM', 'MD']
+    };
+    const normalizedRole = String(role || '').toUpperCase();
+    const allowed = allowedByRole[normalizedRole] || ['HR', 'CRM', 'MD'];
+
+    document.querySelectorAll('[data-portal-tab]').forEach((el) => {
+      const tabKey = el.getAttribute('data-portal-tab');
+      const isAllowed = allowed.includes(tabKey);
+      el.style.display = isAllowed ? '' : 'none';
+    });
+  }
     if (document.getElementById('portalTopBar')) return;
 
     const displayName = currentUser.name || currentUser.username;
@@ -4614,4 +4633,9 @@
   }, 300);
 })();
 </script>
+ const DASHBOARD_TABS = [
+    { key: 'HR', label: 'HR Dashboard', href: '/HrdDashboard.html' },
+    { key: 'CRM', label: 'Customer Relation Dashboard', href: '/CustomerRelationDashboard.html' },
+    { key: 'MD', label: 'MD Office Dashboard', href: '/MDOfficeDashboard.html' }
+  ];
 </body></html>
