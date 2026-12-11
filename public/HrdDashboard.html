@@ -4634,13 +4634,13 @@
 })();
 </script>
  <script>
-(function enableAutoDashboardSync() {
+function enableAutoDashboardSync() {
   if (!window.EventSource) return;
 
   const pageName = (location.pathname.split('/').pop() || '').toLowerCase();
   const dashboardKey =
     pageName.includes('customer') ? 'crm' :
-    pageName.includes('hrd') ? 'hr' : 'md';
+    pageName.includes('hr') ? 'hr' : 'md';
 
   let isRefreshing = false;
 
@@ -4651,16 +4651,20 @@
       const res = await fetch(`/api/data/${dashboardKey}`, { cache: 'no-store' });
       if (!res.ok) return;
       const json = await res.json();
-      if (!json || !json.ok || !json.data) return;
+      if (!json || !json.ok || json.data === undefined || json.data === null) return;
 
       if (typeof applyServerData === 'function') {
         applyServerData(json.data);
       } else if (typeof loadDashboardData === 'function') {
         await loadDashboardData(json.data);
-      } else if (typeof render === 'function') {
-        render(json.data);
       } else {
-        location.reload();
+        try {
+          localStorage.setItem('hrOperationsDashboard_v3', JSON.stringify(json.data));
+        } catch (_) {}
+        if (typeof data === 'object' && data !== null) {
+          Object.assign(data, json.data);
+        }
+        if (typeof render === 'function') render();
       }
     } catch (_) {
     } finally {
@@ -4668,21 +4672,50 @@
     }
   }
 
-  const es = new EventSource('/api/stream');
-  es.onmessage = (event) => {
-    try {
-      const msg = JSON.parse(event.data || '{}');
-      if (msg.type === 'data-updated') {
-        if (!msg.key || msg.key === dashboardKey) {
-          refreshFromServer();
+  let es = null;
+  let retryTimer = null;
+
+  function connectStream() {
+    if (es) {
+      try { es.close(); } catch (_) {}
+    }
+    es = new EventSource('/api/stream');
+
+    es.onmessage = (event) => {
+      try {
+        const msg = JSON.parse(event.data || '{}');
+        if (msg.type === 'data-updated') {
+          const incomingKey = String(msg.key || msg.requestedKey || '').toLowerCase();
+          const matchesDashboard =
+            !incomingKey ||
+            incomingKey === dashboardKey ||
+            (dashboardKey === 'hr' && incomingKey.startsWith('hr')) ||
+            (dashboardKey === 'crm' && incomingKey.startsWith('crm')) ||
+            (dashboardKey === 'md' && incomingKey.startsWith('md'));
+
+          if (matchesDashboard) {
+            refreshFromServer();
+          }
+        } else if (msg.type === 'settings-updated') {
+          if (typeof refreshUsersTable === 'function') {
+            refreshUsersTable();
+          }
         }
-      } else if (msg.type === 'settings-updated') {
-        if (typeof refreshUsersTable === 'function') {
-          refreshUsersTable();
-        }
+      } catch (_) {}
+    };
+
+    es.onerror = () => {
+      try { es.close(); } catch (_) {}
+      if (!retryTimer) {
+        retryTimer = setTimeout(() => {
+          retryTimer = null;
+          connectStream();
+        }, 3000);
       }
-    } catch (_) {}
-  };
-})();
+    };
+  }
+
+  connectStream();
+}
 </script>
 </body></html>
