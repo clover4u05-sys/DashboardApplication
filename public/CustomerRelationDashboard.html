@@ -5046,6 +5046,10 @@ const DASHBOARD_TABS = [
         if (!msg.key || msg.key === dashboardKey) {
           refreshFromServer();
         }
+      } else if (msg.type === 'settings-updated') {
+        if (typeof refreshUsersTable === 'function') {
+          refreshUsersTable();
+        }
       }
     } catch (_) {}
   };
