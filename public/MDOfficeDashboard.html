@@ -3611,8 +3611,10 @@ const DASHBOARD_TABS = [
   es.onmessage = (event) => {
     try {
       const msg = JSON.parse(event.data || '{}');
-      if (msg.type === 'data-updated' || msg.type === 'settings-updated') {
-        refreshFromServer();
+      if (msg.type === 'data-updated') {
+        if (!msg.key || msg.key === dashboardKey) {
+          refreshFromServer();
+        }
       }
     } catch (_) {}
   };
