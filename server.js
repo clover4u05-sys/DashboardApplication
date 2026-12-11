@@ -36,6 +36,20 @@ app.use(
   })
 );
 
+// SSE clients for live auto-updates
+const sseClients = new Set();
+
+function broadcastUpdate(payload) {
+  const msg = `data: ${JSON.stringify(payload)}\n\n`;
+  for (const res of sseClients) {
+    try {
+      res.write(msg);
+    } catch {
+      sseClients.delete(res);
+    }
+  }
+}
+
 function hashPassword(password, salt = crypto.randomBytes(16).toString('hex')) {
   const derived = crypto.scryptSync(password, salt, 64).toString('hex');
   return `${salt}:${derived}`;
@@ -102,7 +116,6 @@ function isDashboardAllowedForUser(role, department, fileName) {
     );
   }
   if (target === 'hrddashboard.html') {
-    // HR, ALL, or any non-CRM / non-MD department defaults to HrdDashboard.html
     const isCrm =
       dept === 'customer relation' ||
       dept.includes('customer') ||
@@ -191,6 +204,15 @@ function requireAuthPage(req, res, next) {
     return next();
   }
   return res.redirect('/login.html');
+}
+
+// Normalize dashboard keys like "md_dashboard" -> "md", "crm_dashboard" -> "crm", "hr_dashboard" -> "hr"
+function normalizeDashboardKey(rawKey) {
+  const k = String(rawKey || '').trim().toLowerCase();
+  if (k === 'md' || k === 'md_dashboard' || k === 'mdoffice' || k === 'md_office') return 'md';
+  if (k === 'crm' || k === 'crm_dashboard' || k === 'customer_relation' || k === 'customerrelation') return 'crm';
+  if (k === 'hr' || k === 'hr_dashboard' || k === 'hrd') return 'hr';
+  return null;
 }
 
 app.get('/login.html', (req, res) => {
@@ -359,30 +381,61 @@ app.delete('/api/users/:username', requireAuthApi, (req, res) => {
   return res.json({ ok: true, message: `${target} ကို ဖျက်ပြီးပါပြီ။` });
 });
 
-const ALLOWED_DASHBOARDS = ['crm', 'hr', 'md'];
+// Live SSE stream for auto-updating open dashboards
+app.get('/api/stream', requireAuthApi, (req, res) => {
+  res.setHeader('Content-Type', 'text/event-stream');
+  res.setHeader('Cache-Control', 'no-cache');
+  res.setHeader('Connection', 'keep-alive');
+  res.flushHeaders?.();
+
+  res.write(`data: ${JSON.stringify({ type: 'connected', ts: Date.now() })}\n\n`);
+  sseClients.add(res);
+
+  const keepAlive = setInterval(() => {
+    try {
+      res.write(`: ping\n\n`);
+    } catch {
+      clearInterval(keepAlive);
+      sseClients.delete(res);
+    }
+  }, 25000);
+
+  req.on('close', () => {
+    clearInterval(keepAlive);
+    sseClients.delete(res);
+  });
+});
 
 app.get('/api/data/:key', requireAuthApi, (req, res) => {
-  const key = String(req.params.key || '').toLowerCase();
-  if (!ALLOWED_DASHBOARDS.includes(key)) {
+  const key = normalizeDashboardKey(req.params.key);
+  if (!key) {
     return res.status(404).json({ ok: false, error: 'Unknown dashboard key' });
   }
 
   const filePath = path.join(DATA_DIR, `${key}-data.json`);
   if (!fs.existsSync(filePath)) {
-    return res.json({ ok: true, data: null });
+    return res.json({ ok: true, key, data: null });
   }
 
   try {
     const raw = fs.readFileSync(filePath, 'utf8');
-    return res.json({ ok: true, data: JSON.parse(raw) });
+    const parsed = JSON.parse(raw);
+    return res.json({
+      ok: true,
+      key,
+      updatedAt: parsed.updatedAt || null,
+      updatedBy: parsed.updatedBy || null,
+      data: parsed.data !== undefined ? parsed.data : parsed
+    });
   } catch {
     return res.status(500).json({ ok: false, error: 'Failed to read stored data' });
   }
 });
 
 app.post('/api/data/:key', requireAuthApi, (req, res) => {
-  const key = String(req.params.key || '').toLowerCase();
-  if (!ALLOWED_DASHBOARDS.includes(key)) {
+  const rawKey = String(req.params.key || '').trim().toLowerCase();
+  const key = normalizeDashboardKey(rawKey);
+  if (!key) {
     return res.status(404).json({ ok: false, error: 'Unknown dashboard key' });
   }
 
@@ -401,11 +454,25 @@ app.post('/api/data/:key', requireAuthApi, (req, res) => {
     updatedBy: u.username,
     role: perms.role,
     department: perms.department,
-    data: req.body.data ?? req.body
+    data: req.body && Object.prototype.hasOwnProperty.call(req.body, 'data') ? req.body.data : req.body
   };
 
   fs.writeFileSync(filePath, JSON.stringify(payload, null, 2), 'utf8');
-  return res.json({ ok: true, updatedAt: payload.updatedAt });
+
+  broadcastUpdate({
+    type: 'data-updated',
+    key,
+    requestedKey: rawKey,
+    updatedAt: payload.updatedAt,
+    updatedBy: payload.updatedBy
+  });
+
+  return res.json({
+    ok: true,
+    key,
+    updatedAt: payload.updatedAt,
+    data: payload.data
+  });
 });
 
 app.get('/', requireAuthPage, (req, res) => {

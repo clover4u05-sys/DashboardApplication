@@ -5003,5 +5003,51 @@ const DASHBOARD_TABS = [
   { id: 'team', label: 'Team Workload', icon: 'users' }
 ];
 </script>
+ <script>
+(function enableAutoDashboardSync() {
+  if (!window.EventSource) return;
+
+  const pageName = (location.pathname.split('/').pop() || '').toLowerCase();
+  const dashboardKey =
+    pageName.includes('customer') ? 'crm' :
+    pageName.includes('hrd') ? 'hr' : 'md';
+
+  let isRefreshing = false;
+
+  async function refreshFromServer() {
+    if (isRefreshing) return;
+    isRefreshing = true;
+    try {
+      const res = await fetch(`/api/data/${dashboardKey}`, { cache: 'no-store' });
+      if (!res.ok) return;
+      const json = await res.json();
+      if (!json || !json.ok || !json.data) return;
+
+      if (typeof applyServerData === 'function') {
+        applyServerData(json.data);
+      } else if (typeof loadDashboardData === 'function') {
+        await loadDashboardData(json.data);
+      } else if (typeof render === 'function') {
+        render(json.data);
+      } else {
+        location.reload();
+      }
+    } catch (_) {
+    } finally {
+      isRefreshing = false;
+    }
+  }
+
+  const es = new EventSource('/api/stream');
+  es.onmessage = (event) => {
+    try {
+      const msg = JSON.parse(event.data || '{}');
+     if (msg.type === 'data-updated' || msg.type === 'settings-updated') {
+        refreshFromServer();
+      }
+    } catch (_) {}
+  };
+})();
+</script>
 </body>
 </html>
