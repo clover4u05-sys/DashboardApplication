@@ -4634,13 +4634,13 @@
 })();
 </script>
  <script>
-function enableAutoDashboardSync() {
+(function enableAutoDashboardSync() {
   if (!window.EventSource) return;
 
   const pageName = (location.pathname.split('/').pop() || '').toLowerCase();
   const dashboardKey =
     pageName.includes('customer') ? 'crm' :
-    pageName.includes('hr') ? 'hr' : 'md';
+    pageName.includes('hrd') ? 'hr' : 'md';
 
   let isRefreshing = false;
 
@@ -4651,20 +4651,29 @@ function enableAutoDashboardSync() {
       const res = await fetch(`/api/data/${dashboardKey}`, { cache: 'no-store' });
       if (!res.ok) return;
       const json = await res.json();
-      if (!json || !json.ok || json.data === undefined || json.data === null) return;
+      if (!json || !json.ok || !json.data) return;
+
+      if (typeof data !== 'undefined' && data && typeof data === 'object') {
+        data = json.data;
+      }
+      if (typeof STORAGE_KEY !== 'undefined' && STORAGE_KEY) {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(json.data));
+        } catch (_) {}
+      }
 
       if (typeof applyServerData === 'function') {
         applyServerData(json.data);
       } else if (typeof loadDashboardData === 'function') {
         await loadDashboardData(json.data);
-      } else {
+      }
+
+      if (typeof render === 'function') {
         try {
-          localStorage.setItem('hrOperationsDashboard_v3', JSON.stringify(json.data));
-        } catch (_) {}
-        if (typeof data === 'object' && data !== null) {
-          Object.assign(data, json.data);
+          render(json.data);
+        } catch (_) {
+          render();
         }
-        if (typeof render === 'function') render();
       }
     } catch (_) {
     } finally {
@@ -4673,7 +4682,7 @@ function enableAutoDashboardSync() {
   }
 
   let es = null;
-  let retryTimer = null;
+  let reconnectTimer = null;
 
   function connectStream() {
     if (es) {
@@ -4685,20 +4694,16 @@ function enableAutoDashboardSync() {
       try {
         const msg = JSON.parse(event.data || '{}');
         if (msg.type === 'data-updated') {
-          const incomingKey = String(msg.key || msg.requestedKey || '').toLowerCase();
-          const matchesDashboard =
-            !incomingKey ||
-            incomingKey === dashboardKey ||
-            (dashboardKey === 'hr' && incomingKey.startsWith('hr')) ||
-            (dashboardKey === 'crm' && incomingKey.startsWith('crm')) ||
-            (dashboardKey === 'md' && incomingKey.startsWith('md'));
-
-          if (matchesDashboard) {
+          if (!msg.key || msg.key === dashboardKey) {
             refreshFromServer();
           }
         } else if (msg.type === 'settings-updated') {
           if (typeof refreshUsersTable === 'function') {
             refreshUsersTable();
+          } else if (typeof renderUsers === 'function') {
+            renderUsers();
+          } else if (typeof loadUsers === 'function') {
+            loadUsers();
           }
         }
       } catch (_) {}
@@ -4706,9 +4711,9 @@ function enableAutoDashboardSync() {
 
     es.onerror = () => {
       try { es.close(); } catch (_) {}
-      if (!retryTimer) {
-        retryTimer = setTimeout(() => {
-          retryTimer = null;
+      if (!reconnectTimer) {
+        reconnectTimer = setTimeout(() => {
+          reconnectTimer = null;
           connectStream();
         }, 3000);
       }
@@ -4716,6 +4721,6 @@ function enableAutoDashboardSync() {
   }
 
   connectStream();
-}
+})();
 </script>
 </body></html>

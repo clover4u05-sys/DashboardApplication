@@ -3541,69 +3541,27 @@ const DASHBOARD_TABS = [
       const json = await res.json();
       if (!json || !json.ok || !json.data) return;
 
+      if (typeof data !== 'undefined' && data && typeof data === 'object') {
+        data = json.data;
+      }
+      if (typeof STORAGE_KEY !== 'undefined' && STORAGE_KEY) {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(json.data));
+        } catch (_) {}
+      }
+
       if (typeof applyServerData === 'function') {
         applyServerData(json.data);
       } else if (typeof loadDashboardData === 'function') {
         await loadDashboardData(json.data);
-      } else if (typeof render === 'function') {
-        render(json.data);
-      } else {
-        location.reload();
-      }
-    } catch (_) {
-    } finally {
-      isRefreshing = false;
-    }
-  }
-
-  const es = new EventSource('/api/stream');
-  es.onmessage = (event) => {
-    try {
-      const msg = JSON.parse(event.data || '{}');
-      if (msg.type === 'data-updated') {
-        if (!msg.key || msg.key === dashboardKey) {
-          refreshFromServer();
-        }
-      } else if (msg.type === 'settings-updated') {
-        if (typeof refreshUsersTable === 'function') {
-          refreshUsersTable();
-        }
-      }
-    } catch (_) {}
-  };
-})();
-</script>
-  <script>
-(function enableAutoDashboardSync() {
-  if (!window.EventSource) return;
-
-  const pageName = (location.pathname.split('/').pop() || '').toLowerCase();
-  const dashboardKey =
-    pageName.includes('customer') ? 'crm' :
-    pageName.includes('hrd') ? 'hr' : 'md';
-
-  let isRefreshing = false;
-
-  async function refreshFromServer() {
-    if (isRefreshing) return;
-    isRefreshing = true;
-    try {
-      const res = await fetch(`/api/data/${dashboardKey}`, { cache: 'no-store' });
-      if (!res.ok) return;
-      const json = await res.json();
-      if (!json || !json.ok || !json.data) return;
-
-      if (typeof data !== 'undefined' && data && typeof data === 'object') {
-        data = json.data;
-        try {
-          if (typeof STORAGE_KEY !== 'undefined') {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-          }
-        } catch (_) {}
       }
 
       if (typeof render === 'function') {
-        render();
+        try {
+          render(json.data);
+        } catch (_) {
+          render();
+        }
       }
     } catch (_) {
     } finally {
@@ -3611,17 +3569,46 @@ const DASHBOARD_TABS = [
     }
   }
 
-  const es = new EventSource('/api/stream');
-  es.onmessage = (event) => {
-    try {
-      const msg = JSON.parse(event.data || '{}');
-      if (msg.type === 'data-updated') {
-        if (!msg.key || msg.key === dashboardKey) {
-          refreshFromServer();
+  let es = null;
+  let reconnectTimer = null;
+
+  function connectStream() {
+    if (es) {
+      try { es.close(); } catch (_) {}
+    }
+    es = new EventSource('/api/stream');
+
+    es.onmessage = (event) => {
+      try {
+        const msg = JSON.parse(event.data || '{}');
+        if (msg.type === 'data-updated') {
+          if (!msg.key || msg.key === dashboardKey) {
+            refreshFromServer();
+          }
+        } else if (msg.type === 'settings-updated') {
+          if (typeof refreshUsersTable === 'function') {
+            refreshUsersTable();
+          } else if (typeof renderUsers === 'function') {
+            renderUsers();
+          } else if (typeof loadUsers === 'function') {
+            loadUsers();
+          }
         }
+      } catch (_) {}
+    };
+
+    es.onerror = () => {
+      try { es.close(); } catch (_) {}
+      if (!reconnectTimer) {
+        reconnectTimer = setTimeout(() => {
+          reconnectTimer = null;
+          connectStream();
+        }, 3000);
       }
-    } catch (_) {}
-  };
+    };
+  }
+
+  connectStream();
 })();
 </script>
 </body>
