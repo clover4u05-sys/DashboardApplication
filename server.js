@@ -396,8 +396,8 @@ app.delete('/api/users/:username', requireAuthApi, (req, res) => {
 
 // Live SSE stream for auto-updating open dashboards
 app.get('/api/stream', requireAuthApi, (req, res) => {
-  res.setHeader('Content-Type', 'text/event-stream');
-  res.setHeader('Cache-Control', 'no-cache');
+ res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-cache, no-transform');
   res.setHeader('X-Accel-Buffering', 'no');
   res.setHeader('Connection', 'keep-alive');
   res.flushHeaders?.();
@@ -407,12 +407,12 @@ app.get('/api/stream', requireAuthApi, (req, res) => {
 
   const keepAlive = setInterval(() => {
     try {
-      res.write(`: ping\n\n`);
+      res.write(': ping\n\n');
     } catch {
       clearInterval(keepAlive);
       sseClients.delete(res);
     }
-  }, 25000);
+  }, 20000);
 
   req.on('close', () => {
     clearInterval(keepAlive);
