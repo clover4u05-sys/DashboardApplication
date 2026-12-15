@@ -362,6 +362,53 @@
         await loadUsersList();
       }
     });
+      
+    // ==========================================
+    // ACCOUNT SETTINGS REAL-TIME AUTO SYNC
+    // ==========================================
+    (function enableAccountSettingsAutoSync() {
+      if (!window.EventSource) return;
+
+      const accountStream = new EventSource('/api/stream');
+
+      accountStream.onmessage = async function (event) {
+        try {
+          const msg = JSON.parse(event.data || '{}');
+
+          // Account တစ်ခုခု ပြောင်းလဲမှသာ အလုပ်လုပ်မည်
+          if (msg.type !== 'settings-updated') return;
+
+          // Login User အချက်အလက် ပြန်စစ်မည်
+          await loadMe();
+
+          // Account Settings ဖွင့်ထားမှ User စာရင်း ပြန်တင်မည်
+          const isModalOpen = !modal.classList.contains('hidden');
+
+          if (isModalOpen && isManagementUser(currentUser)) {
+            // လက်ရှိစာရိုက်နေသော Input များကို မဖျက်စေရန်
+            const active = document.activeElement;
+            const isEditing =
+              active &&
+              modal.contains(active) &&
+              active.matches('input, select, textarea');
+
+            if (!isEditing) {
+              await loadUsersList();
+            }
+          } else if (!isManagementUser(currentUser)) {
+            modal.classList.add('hidden');
+          }
+
+        } catch (error) {
+          console.error('Account Auto Sync Error:', error);
+        }
+      };
+
+      accountStream.onerror = function () {
+        console.warn('Account Sync connection interrupted. Reconnecting...');
+        // EventSource က အလိုအလျောက် ပြန်ချိတ်ဆက်ပေးမည်
+      };
+    })();
 
     loadMe();
   </script>
