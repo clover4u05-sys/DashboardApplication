@@ -402,35 +402,6 @@
       };
     })();
       
-    // Account Settings Auto Sync (Chrome / Edge)
-    if (window.EventSource) {
-      const settingsStream = new EventSource('/api/stream');
-
-      settingsStream.onmessage = async function (event) {
-        try {
-          const msg = JSON.parse(event.data || '{}');
-
-          if (msg.type === 'settings-updated') {
-            // Account Settings ဖွင့်ထားမှ User စာရင်းကို ပြန်ဖတ်မည်
-            if (!modal.classList.contains('hidden')) {
-              await loadUsersList();
-            }
-
-            // ကိုယ်ပိုင် Account ပြောင်းလဲထားလျှင် User Info ပြန်ဖတ်မည်
-            if (
-              currentUser &&
-              msg.username &&
-              msg.username.toLowerCase() === currentUser.username.toLowerCase()
-            ) {
-              await loadMe();
-            }
-          }
-        } catch (err) {
-          console.error('Account Settings Sync Error:', err);
-        }
-      };
-    }
-
     loadMe();
   </script>
 </body>
