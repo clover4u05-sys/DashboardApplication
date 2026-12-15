@@ -386,15 +386,7 @@
 
           if (isManagementUser(currentUser)) {
             // လက်ရှိစာရိုက်နေသော Input များကို မဖျက်စေရန်
-            const active = document.activeElement;
-            const isEditing =
-              active &&
-              modal.contains(active) &&
-              active.matches('input, select, textarea');
-
-            if (!isEditing) {
-              await loadUsersList();
-            }
+           await loadUsersList();
           } else if (!isManagementUser(currentUser)) {
             modal.classList.add('hidden');
           }
