@@ -3108,27 +3108,10 @@
 
     document.querySelectorAll('button, input[type="submit"], a, form').forEach((el) => {
       if (el.closest('#portalTopBar') || el.closest('#portalAcctModal')) return;
-      if (
-        el.classList.contains('tab') ||
-        el.classList.contains('entrytab') ||
-        el.getAttribute('role') === 'tab' ||
-        el.closest('#entry-tabs')
-      ) {
-        return;
-      }
-
-      const labelText = (el.textContent || '').replace(/\s+/g, ' ').trim().toLowerCase();
-      const isWriteAction =
-        labelText.includes('save task') ||
-        labelText.includes('add task') ||
-        labelText.includes('assign') ||
-        labelText.includes('delete') ||
-        labelText.includes('edit') ||
-        el.id === 'task-form';
-
-      if (isWriteAction) {
+      const sig = ((el.textContent || '') + ' ' + (el.id || '') + ' ' + (el.name || '')).toLowerCase();
+      if (sig.includes('assign') || sig.includes('task')) {
         if (el.tagName === 'FORM') {
-          el.querySelectorAll('button[type="submit"], input, select, textarea').forEach((c) => {
+          el.querySelectorAll('button, input, select, textarea').forEach((c) => {
             c.disabled = true;
           });
         } else {
@@ -3143,9 +3126,6 @@
     });
     observer.observe(document.body, { childList: true, subtree: true });
   }
-```[cite: 8]
-
-`MDOfficeDashboard.html` ကို Save လုပ်ပြီး hard refresh (`Ctrl + F5`) နဲ့ Staff account နဲ့ စမ်းကြည့်လို့ ရသွားပြီလား အကြောင်းပြန်ပေးပါ။
 
   function renderPortalBar() {
     function applyRoleTabAccess(role) {
