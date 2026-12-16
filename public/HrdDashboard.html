@@ -4229,10 +4229,27 @@
 
     document.querySelectorAll('button, input[type="submit"], a, form').forEach((el) => {
       if (el.closest('#portalTopBar') || el.closest('#portalAcctModal')) return;
-      const sig = ((el.textContent || '') + ' ' + (el.id || '') + ' ' + (el.name || '')).toLowerCase();
-      if (sig.includes('assign') || sig.includes('task')) {
+      if (
+        el.classList.contains('tab') ||
+        el.classList.contains('entrytab') ||
+        el.getAttribute('role') === 'tab' ||
+        el.closest('#entry-tabs')
+      ) {
+        return;
+      }
+
+      const labelText = (el.textContent || '').replace(/\s+/g, ' ').trim().toLowerCase();
+      const isWriteAction =
+        labelText.includes('add task') ||
+        labelText.includes('save task') ||
+        labelText.includes('assign') ||
+        labelText.includes('delete') ||
+        labelText.includes('edit') ||
+        el.id === 'task-form';
+
+      if (isWriteAction) {
         if (el.tagName === 'FORM') {
-          el.querySelectorAll('button, input, select, textarea').forEach((c) => {
+          el.querySelectorAll('button[type="submit"], input, select, textarea').forEach((c) => {
             c.disabled = true;
           });
         } else {
@@ -4247,7 +4264,6 @@
     });
     observer.observe(document.body, { childList: true, subtree: true });
   }
-
   function renderPortalBar() {
     function applyRoleTabAccess(role) {
     const allowedByRole = {
