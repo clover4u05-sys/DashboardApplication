@@ -3108,8 +3108,17 @@
 
     document.querySelectorAll('button, input[type="submit"], a, form').forEach((el) => {
       if (el.closest('#portalTopBar') || el.closest('#portalAcctModal')) return;
-      const sig = ((el.textContent || '') + ' ' + (el.id || '') + ' ' + (el.name || '')).toLowerCase();
-      if (sig.includes('assign') || sig.includes('task')) {
+     // Tasks & Projects Tab ကို Click လုပ်ခွင့်ပေးမည်
+if (
+  el.classList.contains('entrytab') &&
+  (el.getAttribute('onclick') || '').includes("showEntry('tasks')")
+) {
+  return;
+}
+
+const sig = ((el.textContent || '') + ' ' + (el.id || '') + ' ' + (el.name || '')).toLowerCase();
+
+if (sig.includes('assign') || sig.includes('task')) {
         if (el.tagName === 'FORM') {
           el.querySelectorAll('button, input, select, textarea').forEach((c) => {
             c.disabled = true;
