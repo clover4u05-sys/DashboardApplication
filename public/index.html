@@ -366,42 +366,52 @@
     // ==========================================
     // ACCOUNT SETTINGS REAL-TIME AUTO SYNC
     // ==========================================
+       // ==========================================
+    // CENTRAL ACCOUNT SETTINGS REAL-TIME AUTO SYNC
+    // ==========================================
     (function enableAccountSettingsAutoSync() {
       if (!window.EventSource) return;
 
-      const accountStream = new EventSource('/api/stream');
+      let accountStream = null;
 
-      accountStream.onmessage = async function (event) {
-        try {
-          const msg = JSON.parse(event.data || '{}');
+      function connectAccountStream() {
+        accountStream = new EventSource('/api/stream');
 
-          // Account တစ်ခုခု ပြောင်းလဲမှသာ အလုပ်လုပ်မည်
-          if (msg.type !== 'settings-updated') return;
+        accountStream.onmessage = async function (event) {
+          try {
+            const msg = JSON.parse(event.data || '{}');
 
-          // Login User အချက်အလက် ပြန်စစ်မည်
-          await loadMe();
+            if (msg.type !== 'settings-updated') return;
 
-          // Account Settings ဖွင့်ထားမှ User စာရင်း ပြန်တင်မည်
-          const isModalOpen = !modal.classList.contains('hidden');
+            // လက်ရှိ Login Account ကို Server မှ ပြန်စစ်မည်
+            await loadMe();
 
-          if (isManagementUser(currentUser)) {
-            // လက်ရှိစာရိုက်နေသော Input များကို မဖျက်စေရန်
-           await loadUsersList();
-          } else if (!isManagementUser(currentUser)) {
-            modal.classList.add('hidden');
+            // Account Settings ဖွင့်ထားမှသာ User Table Refresh လုပ်မည်
+            const isModalOpen = !modal.classList.contains('hidden');
+
+            if (!isManagementUser(currentUser)) {
+              modal.classList.add('hidden');
+              return;
+            }
+
+            if (isModalOpen) {
+              await loadUsersList();
+            }
+
+          } catch (error) {
+            console.error('Account Auto Sync Error:', error);
           }
+        };
 
-        } catch (error) {
-          console.error('Account Auto Sync Error:', error);
-        }
-      };
+        accountStream.onerror = function () {
+          console.warn('Account Sync connection interrupted.');
+          // EventSource က အလိုအလျောက် ပြန်ချိတ်ဆက်ပေးမည်
+        };
+      }
 
-      accountStream.onerror = function () {
-        console.warn('Account Sync connection interrupted. Reconnecting...');
-        // EventSource က အလိုအလျောက် ပြန်ချိတ်ဆက်ပေးမည်
-      };
+      connectAccountStream();
     })();
-      
+
     loadMe();
   </script>
 </body>
