@@ -4193,7 +4193,7 @@
       }
     });
   }
-
+  window.refreshUsersTable = refreshUsersTable;
   function hideStaffRestrictedTabs() {
     if (!isStaff(currentUser)) return;
 
@@ -4729,13 +4729,13 @@ if (sig.includes('assign') || sig.includes('task')) {
           return;
         }
 
-        if (typeof refreshUsersTable === 'function') {
-          refreshUsersTable();
-        } else if (typeof renderUsers === 'function') {
-          renderUsers();
-        } else if (typeof loadUsers === 'function') {
-          loadUsers();
-        }
+       if (typeof window.refreshUsersTable === 'function') {
+  window.refreshUsersTable();
+} else if (typeof renderUsers === 'function') {
+  renderUsers();
+} else if (typeof loadUsers === 'function') {
+  loadUsers();
+}
       }
 
       } catch (_) {}

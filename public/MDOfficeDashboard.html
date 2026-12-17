@@ -3072,7 +3072,7 @@
       }
     });
   }
-
+  window.refreshUsersTable = refreshUsersTable;
   function hideStaffRestrictedTabs() {
     if (!isStaff(currentUser)) return;
 
@@ -3614,8 +3614,8 @@ const DASHBOARD_TABS = [
     return;
   }
 
-  if (typeof refreshUsersTable === 'function') {
-    refreshUsersTable();
+   if (typeof window.refreshUsersTable === 'function') {
+    window.refreshUsersTable();
   } else if (typeof renderUsers === 'function') {
     renderUsers();
   } else if (typeof loadUsers === 'function') {
