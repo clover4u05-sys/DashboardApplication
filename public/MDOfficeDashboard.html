@@ -3587,22 +3587,41 @@ const DASHBOARD_TABS = [
     }
     es = new EventSource('/api/stream');
 
-    es.onmessage = (event) => {
+    es.onmessage = async (event) => {
       try {
         const msg = JSON.parse(event.data || '{}');
         if (msg.type === 'data-updated') {
           if (!msg.key || msg.key === dashboardKey) {
             refreshFromServer();
           }
-        } else if (msg.type === 'settings-updated') {
-          if (typeof refreshUsersTable === 'function') {
-            refreshUsersTable();
-          } else if (typeof renderUsers === 'function') {
-            renderUsers();
-          } else if (typeof loadUsers === 'function') {
-            loadUsers();
-          }
-        }
+       } else if (msg.type === 'settings-updated') {
+  const currentUser = window.__PORTAL_USER__;
+
+  if (
+    currentUser &&
+    msg.username &&
+    String(msg.username).toLowerCase() ===
+    String(currentUser.username).toLowerCase()
+  ) {
+    const res = await fetch('/api/me', { cache: 'no-store' });
+
+    if (!res.ok) {
+      window.location.href = '/login.html';
+      return;
+    }
+
+    window.location.reload();
+    return;
+  }
+
+  if (typeof refreshUsersTable === 'function') {
+    refreshUsersTable();
+  } else if (typeof renderUsers === 'function') {
+    renderUsers();
+  } else if (typeof loadUsers === 'function') {
+    loadUsers();
+  }
+}
       } catch (_) {}
     };
 
