@@ -270,17 +270,65 @@ app.post('/api/logout', (req, res) => {
   });
 });
 
+
 app.get('/api/me', requireAuthApi, (req, res) => {
-  const u = req.session.user;
-  const perms = getPermissionsForRole(u.role, u.department);
-  res.json({
-    ok: true,
-    user: {
-      ...u,
-      permissions: perms
+  const sessionUser = req.session.user;
+
+  // users.json ထဲမှ လက်ရှိ Account အချက်အလက်ကို ပြန်ဖတ်မည်
+  const db = loadUsers();
+
+  const freshUser = db.users.find(
+    (u) =>
+      String(u.username || '').toLowerCase() ===
+      String(sessionUser.username || '').toLowerCase()
+  );
+
+  // Account ဖျက်ထားခြင်း သို့မဟုတ် ပိတ်ထားခြင်းရှိပါက Login ပြန်ဝင်စေမည်
+  if (!freshUser || freshUser.enabled === false) {
+    return req.session.destroy(() => {
+      res.clearCookie('portal.sid');
+      res.setHeader('Cache-Control', 'no-store');
+      return res.status(401).json({
+        ok: false,
+        error: 'Account unavailable'
+      });
+    });
+  }
+
+  // Account အသစ်အချက်အလက်အတိုင်း Permission ပြန်တွက်မည်
+  const role = normalizeRole(freshUser.role);
+  const department = role === 'Management'
+    ? 'ALL'
+    : (freshUser.department || 'HR');
+
+  const perms = getPermissionsForRole(role, department);
+
+  // Login Session ကိုလည်း အချက်အလက်အသစ်ဖြင့် ပြန်ပြင်မည်
+  req.session.user = {
+    username: freshUser.username,
+    name: freshUser.name || freshUser.username,
+    role,
+    department,
+    permissions: perms
+  };
+
+  res.setHeader('Cache-Control', 'no-store');
+
+  req.session.save((err) => {
+    if (err) {
+      return res.status(500).json({
+        ok: false,
+        error: 'Session update failed'
+      });
     }
+
+    return res.json({
+      ok: true,
+      user: req.session.user
+    });
   });
 });
+
 
 app.get('/api/users', requireAuthApi, (req, res) => {
   if (!isManagement(req.session.user)) {
